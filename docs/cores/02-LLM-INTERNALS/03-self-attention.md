@@ -73,7 +73,7 @@ output  = weights @ V                        # (4, 8) — mỗi token = trộn n
 print(weights[3])   # token thứ 4 "đọc" các token trước bao nhiêu %
 ```
 
-Với numpy chỉ khác `np.softmax` (tự viết: `np.exp(x)/np.exp(x).sum()`). **Bài tập:** thêm mặt nạ causal trên `scores` (che phần tam giác trên bằng `-inf` trước softmax) — đó chính là self-attention của GPT.
+Với numpy, để tránh tràn số (Safe Softmax), trừ đi giá trị lớn nhất trước khi tính hàm mũ: `e_x = np.exp(x - np.max(x, axis=-1, keepdims=True)); softmax = e_x / e_x.sum(axis=-1, keepdims=True)`. **Bài tập:** thêm mặt nạ causal trên `scores` (che phần tam giác trên bằng `-inf` trước softmax) — đó chính là self-attention của GPT.
 
 ## 4. Tại sao attention là O(n²)
 

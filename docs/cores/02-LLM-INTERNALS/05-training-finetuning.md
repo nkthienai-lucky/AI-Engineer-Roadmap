@@ -53,14 +53,14 @@ $$
 import torch.nn.functional as F
 
 # logits: (batch, seq_len, vocab) — output thô của model
-# targets: (batch, seq_len) — token thật (dịch phải 1 vị trí so với input)
+# targets: (batch, seq_len) — chuỗi token thật dịch tới 1 vị trí (offset +1) so với input
 loss = F.cross_entropy(
     logits.view(-1, vocab_size),
     targets.view(-1),
 )   # trung bình -log softmax tại token đúng
 ```
 
-Ghi chú kỹ thuật quan trọng: target là **input dịch trái 1 đơn vị** — token tại vị trí `i` phải dự đoán token `i+1`. Loss khởi đầu ≈ `ln(vocab_size)` (~10.8 với vocab 50k) = "đoán ngẫu nhiên"; loss giảm dần là tín hiệu train đúng hướng (yêu cầu DoD: "Loss giảm dần khi train").
+Ghi chú kỹ thuật quan trọng: target là **chuỗi token tiếp theo (offset +1)** — `x = data[i : i + block_size]` và `y = data[i + 1 : i + block_size + 1]`, tức token tại vị trí `i` phải dự đoán token `i+1`. Loss khởi đầu lý thuyết ≈ `ln(vocab_size)` (với Shakespeare $V=65$, $\ln(65) \approx 4.17$; với GPT-2 vocab 50k, $\ln(50257) \approx 10.8$) = "đoán ngẫu nhiên"; loss giảm dần là tín hiệu train đúng hướng (yêu cầu DoD: "Loss giảm dần khi train").
 
 **Cross-entropy với classification:** cùng công thức, nhưng ở LLM lớp "class" = vocab, và áp ở *mỗi* vị trí token trong chuỗi — một câu 100 token = 100 bài toán classification nhỏ.
 

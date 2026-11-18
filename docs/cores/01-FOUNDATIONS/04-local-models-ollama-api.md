@@ -66,8 +66,8 @@ stream = client.chat.completions.create(
     stream=True,
 )
 for chunk in stream:
-    delta = chunk.choices[0].delta.content
-    if delta:
+    if chunk.choices and chunk.choices[0].delta.content:
+        delta = chunk.choices[0].delta.content
         print(delta, end="", flush=True)   # in ngay từng mảnh
 ```
 

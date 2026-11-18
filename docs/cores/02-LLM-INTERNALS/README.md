@@ -5,6 +5,22 @@
 
 ---
 
+## 📖 Danh sách bài học chi tiết
+
+| File | Nội dung |
+|---|---|
+| [01-tokenization-bpe-embedding.md](01-tokenization-bpe-embedding.md) | Tuần 4: BPE Tokenizer, MinBPE, Byte-level & Embedding Layer |
+| [02-positional-encoding-rope.md](02-positional-encoding-rope.md) | Tuần 4: Positional Encodings, RoPE, Position Interpolation & YaRN |
+| [03-self-attention.md](03-self-attention.md) | Tuần 5: Scaled Dot-Product Attention, Causal Mask & MHA |
+| [04-transformer-architecture.md](04-transformer-architecture.md) | Tuần 5: Transformer Block, Pre-LN, RMSNorm, SwiGLU & KV Cache |
+| [05-training-finetuning.md](05-training-finetuning.md) | Tuần 6: Training Dynamics, Cross-Entropy Loss, AdamW & Cosine Warmup |
+| [06-lora-qlora-quantization.md](06-lora-qlora-quantization.md) | Tuần 6: LoRA, QLoRA 4-bit, Quantization INT8/INT4 (GGUF, AWQ, GPTQ) |
+| [07-project-mini-gpt.md](07-project-mini-gpt.md) | Hướng dẫn xây dựng Project Mini-GPT (PyTorch thuần, không nn.Transformer) |
+| [08-resources-and-common-pitfalls.md](08-resources-and-common-pitfalls.md) | Tài nguyên học tập & Các lỗi thường gặp khi code Transformer |
+| [09-interview-qa.md](09-interview-qa.md) | **Bộ 100 câu hỏi phỏng vấn & bài toán thực chiến GĐ2** (LLM Internals & Optimization) |
+
+---
+
 ## 🎓 Nội dung cần học
 
 ### Tuần 4 — Tokenization & Embedding

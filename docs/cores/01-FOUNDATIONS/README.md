@@ -7,6 +7,20 @@
 
 ---
 
+## 📖 Danh sách bài học chi tiết
+
+| File | Nội dung |
+|---|---|
+| [01-python-git-rest-api.md](01-python-git-rest-api.md) | Tuần 1: Python thành thạo, Git workflow, REST API & JSON |
+| [02-genai-concepts-token-context.md](02-genai-concepts-token-context.md) | Tuần 2: Token, Context Window, Sampling & 3 ranh giới |
+| [03-prompt-engineering.md](03-prompt-engineering.md) | Tuần 2: 4 kỹ thuật prompt cốt lõi & Structured output |
+| [04-local-models-ollama-api.md](04-local-models-ollama-api.md) | Tuần 3: Chạy model local với Ollama & OpenAI-compatible API |
+| [05-project-chatbot-cli.md](05-project-chatbot-cli.md) | Hướng dẫn xây dựng Project Chatbot CLI + Demo Gradio |
+| [06-resources-and-common-pitfalls.md](06-resources-and-common-pitfalls.md) | Tài nguyên học tập & 4 lỗi thường gặp của người mới |
+| [07-interview-qa.md](07-interview-qa.md) | **Bộ 100 câu hỏi phỏng vấn & bài toán thực chiến GĐ1** (từ nền tảng đến production) |
+
+---
+
 ## 🎓 Nội dung cần học
 
 ### Tuần 1 — Nền tảng kỹ thuật

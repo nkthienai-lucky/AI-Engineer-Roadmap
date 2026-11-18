@@ -92,9 +92,10 @@ $$
 Mỗi cặp chiều `(x0, x1)` được coi như một điểm trong mặt phẳng 2D và bị quay góc `pos · θ` (θ khác nhau cho từng cặp — cùng triết lý "bánh răng đa tần số" như sinusoidal).
 
 ```python
-def rope(pos, x_pair, theta=10000.0, freq_idx=0):
-    """Xoay 1 cặp chiều (x0, x1) theo vị trí pos."""
-    angle = pos / (theta ** (freq_idx / 2))
+def rope_2d(pos, x_pair, d_k, pair_idx=0, theta=10000.0):
+    """Xoay 1 cặp chiều (x0, x1) theo vị trí pos với head dimension d_k."""
+    # Tần số góc chuẩn: theta_i = theta ** (-2 * pair_idx / d_k)
+    angle = pos / (theta ** (2 * pair_idx / d_k))
     x0, x1 = x_pair
     return (x0 * math.cos(angle) - x1 * math.sin(angle),
             x0 * math.sin(angle) + x1 * math.cos(angle))
@@ -102,7 +103,21 @@ def rope(pos, x_pair, theta=10000.0, freq_idx=0):
 
 ### Tại sao "xoay" lại cho ý tưởng **tương đối**
 
-Khi attention tính `q·k`, hai vector đã bị xoay `pos_q·θ` và `pos_k·θ`. Tích vô hướng của hai phép xoay chỉ phụ thuộc vào **hiệu góc** `(pos_q − pos_k)·θ` — tức là phụ thuộc vào **khoảng cách giữa 2 token**, không phụ thuộc vị trí tuyệt đối của chúng!
+Khi attention tính `q·k`, hai vector đã bị xoay $R_m$ (vị trí $m$) và $R_n$ (vị trí $n$). Vì ma trận quay trực giao $R(\phi)^T = R(-\phi)$, tích vô hướng giữa chúng:
+
+$$
+\langle R_m q, R_n k \rangle = q^T R_m^T R_n k = q^T R_{n-m} k
+$$
+
+Tích vô hướng của hai phép xoay chỉ phụ thuộc vào **khoảng cách tương đối** $(m - n)$, hoàn toàn không phụ thuộc vị trí tuyệt đối của chúng!
+
+> [!NOTE] **Chứng minh Toán học về Tính Trực giao & Bảo toàn Chuẩn Vector ($L_2$ Norm Preservation):**
+> Vì mỗi khối ma trận xoay 2D $R_i(m\theta_i) \in SO(2)$ thỏa mãn:
+> $$R_i(m\theta)^T R_i(m\theta) = \begin{pmatrix} \cos m\theta & \sin m\theta \\ -\sin m\theta & \cos m\theta \end{pmatrix} \begin{pmatrix} \cos m\theta & -\sin m\theta \\ \sin m\theta & \cos m\theta \end{pmatrix} = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix} = I_2$$
+> Do đó ma trận RoPE toàn phần $R_{\Theta, m} \in SO(d_k)$ là ma trận trực giao trực chuẩn ($R^T R = I$).
+> Điều này đảm bảo chuẩn Euclidean được bảo toàn nguyên vẹn:
+> $$\|R_{\Theta, m} q\|_2^2 = q^T (R^T R) q = q^T I q = \|q\|_2^2 \implies \|R_{\Theta, m} q\|_2 = \|q\|_2$$
+> *Ý nghĩa kiến trúc:* RoPE chỉ làm thay đổi hướng (pha) của Query và Key mà không làm biến dạng độ lớn (magnitude), triệt tiêu hiện tượng trôi dạt năng lượng vector khi vị trí token kéo dài tới hàng trăm nghìn.
 
 Đây là điểm mạnh cốt lõi: model học được "token cách 3 vị trí" hay "cách 50 vị trí" một cách tự nhiên, và khái quát tốt sang câu dài hơn lúc train. Vị trí chỉ được đưa vào **bên trong attention score**, không ảnh hưởng tới residual stream — nên token embedding vẫn "sạch".
 

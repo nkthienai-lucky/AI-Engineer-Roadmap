@@ -121,19 +121,34 @@ Các bước (dùng Gradio — [gradio.app](https://www.gradio.app/)):
 1. **Viết app Gradio** — UI chat dựng sẵn với `gr.ChatInterface`:
 
 ```python
+import os
 import gradio as gr
-from llm import stream_chat
+from config import CONFIG
+from llm import stream_chat_plain
 
-def respond(message, history):          # history dạng [(user, bot), ...]
+def respond(message, history):
+    # Chuẩn Gradio 5/6: history là list dict [{"role": ..., "content": ...}] hoặc list tuple
     messages = [{"role": "system", "content": CONFIG["system"]}]
-    for u, b in history:
-        messages += [{"role": "user", "content": u}, {"role": "assistant", "content": b}]
+    for item in history:
+        if isinstance(item, dict):
+            messages.append({"role": item["role"], "content": item["content"]})
+        elif isinstance(item, (list, tuple)):
+            messages += [{"role": "user", "content": item[0]}, {"role": "assistant", "content": item[1]}]
     messages.append({"role": "user", "content": message})
-    # stream_chat_plain: như stream_chat nhưng trả text thay vì print ra terminal
-    return "".join(chunk_text for chunk_text in stream_chat_plain(messages))
+    
+    # BẮT BUỘC yield để stream từng token lên UI Gradio (không dùng return "".join)
+    partial_text = ""
+    for delta in stream_chat_plain(messages):
+        partial_text += delta
+        yield partial_text
 
 demo = gr.ChatInterface(respond, title="Chatbot GĐ1")
-demo.launch()
+
+if __name__ == "__main__":
+    demo.launch(
+        server_name=os.getenv("GRADIO_SERVER_NAME", "127.0.0.1"),
+        server_port=int(os.getenv("PORT", "7860")),
+    )
 ```
 
 2. **Đẩy code lên GitHub** (Render deploy từ Git repo — không upload trực tiếp).
@@ -143,8 +158,7 @@ demo.launch()
    - Plan Free ($0).
 4. **Cấu hình secrets:** đặt `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` trong **Environment** của service (API key **không** hard-code — [04-local-models-ollama-api.md](04-local-models-ollama-api.md)). Lưu ý: Ollama local không chạy trên Render được → service phải trỏ `LLM_BASE_URL` tới API thật.
 
-Tách `stream_chat` (in ra terminal, dùng cho CLI) và `stream_chat_plain` (trả text/yield token, dùng cho Gradio) — cùng một wrapper gọi API, khác cách hiển thị; hoặc gộp thành một hàm với tham số `echo=True/False`.
-5. Space build xong → có **URL public** gửi cho bạn bè (thỏa yêu cầu 4).
+5. **Service deploy xong trên Render** → có **URL public** gửi cho bạn bè (thỏa yêu cầu 4).
 
 ---
 

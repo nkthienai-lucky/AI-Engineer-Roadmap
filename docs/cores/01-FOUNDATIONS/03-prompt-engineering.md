@@ -77,16 +77,20 @@ Hạn chế cần biết: CoT làm output **dài hơn và chậm hơn** (nhiều
 
 ---
 
-## Structured output (JSON mode) — ép output thành dữ liệu máy đọc được
+## Structured Output & JSON — 3 cấp độ ép output máy đọc được
 
-Khi ứng dụng cần **parse** kết quả (lưu DB, chuyển tiếp cho code), text tự do là ác mộng. Giải pháp: yêu cầu output JSON trong prompt (và bật JSON mode của API nếu hỗ trợ — xem [04-local-models-ollama-api.md](04-local-models-ollama-api.md)).
+Khi ứng dụng cần **parse** kết quả (lưu DB, gọi API khác), text tự do là ác mộng. Trong kỹ nghệ GenAI, có 3 cấp độ ép output theo cấu trúc:
 
-**Trước (output text tự do, khó parse):**
+1. **Cấp 1 — Prompting thuần + Few-shot:** Yêu cầu JSON trong prompt, kèm schema và ví dụ mẫu.
+   * *Hạn chế:* Model vẫn có thể trả kèm markdown ````json ... ```` hoặc câu đàm thoại bên ngoài.
+2. **Cấp 2 — API JSON Mode (`response_format={"type": "json_object"}`):**
+   * Ép engine đảm bảo chuỗi text trả về là cú pháp JSON hợp lệ (parse được bằng `json.loads`).
+   * *Hạn chế:* Không bảo đảm 100% các trường (keys) và kiểu dữ liệu tuân thủ schema bạn muốn (vẫn có thể thiếu key hoặc sai kiểu).
+3. **Cấp 3 — Strict Structured Outputs (`type: "json_schema"`, `strict: True` hoặc GBNF grammar):**
+   * Can thiệp trực tiếp vào tầng Logits Masking trong quá trình decode (Constrained Sampling).
+   * Cam kết 100% output khớp đúng hoàn toàn với Pydantic Schema định nghĩa trước.
 
-> Trích xuất tên và tuổi trong câu: "Nam, 28 tuổi, là kỹ sư"
-> → Câu này nói về Nam, một kỹ sư 28 tuổi.
-
-**Sau (JSON mode + schema trong prompt):**
+**Ví dụ thực tế (Cấp 1 + 2 kết hợp Schema):**
 
 > Trích xuất thông tin dưới dạng JSON, đúng 2 khóa "name" (string) và "age" (integer). Chỉ trả về JSON, không giải thích.
 > Input: "Nam, 28 tuổi, là kỹ sư"
@@ -95,12 +99,12 @@ Khi ứng dụng cần **parse** kết quả (lưu DB, chuyển tiếp cho code)
 ```python
 import json
 
-text = call_llm(messages, json_mode=True)   # model cam kết output JSON hợp lệ
+text = call_llm(messages, json_mode=True)   # model cam kết output cú pháp JSON hợp lệ
 data = json.loads(text)                      # parse an toàn
 print(data["name"], data["age"])
 ```
 
-Mẹo: kèm **ví dụ JSON mẫu** trong prompt (kết hợp few-shot) sẽ giảm mạnh trường hợp model bịa khóa lạ hoặc trả kèm lời giải thích quanh JSON.
+Mẹo: Kèm **ví dụ JSON mẫu** trong prompt (kết hợp few-shot) và đặt `temperature=0` để triệt tiêu tính ngẫu nhiên, giúp model không tự bịa thêm trường mới.
 
 ---
 

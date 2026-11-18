@@ -35,6 +35,22 @@ Vai trò: giữ các giá trị activation trong vùng "ổn định" để soft
 
 Một block decoder đầy đủ (chuỗi 4 bước): `LayerNorm → Attention → + residual → LayerNorm → MLP → + residual`.
 
+### Cải tiến hiện đại: RMSNorm & SwiGLU (LLaMA, Qwen, Mistral)
+
+1. **RMSNorm (Root Mean Square Normalization):**
+   Thay thế LayerNorm truyền thống bằng cách bỏ qua việc tính kỳ vọng $\mu$ và bỏ tham số shift $\beta$:
+   $$
+   \text{RMSNorm}(x) = \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \epsilon}} \odot \gamma
+   $$
+   *Lợi ích:* Giảm 10% đến 50% thời gian tính toán chuẩn hóa trên GPU mà không làm giảm độ chính xác của mô hình.
+
+2. **SwiGLU Activation trong MLP:**
+   Thay thế GELU/ReLU bằng cơ chế cổng (Gating mechanism) với 3 ma trận:
+   $$
+   \text{MLP}_{\text{SwiGLU}}(x) = \left( \text{Swish}(x W_{\text{gate}}) \odot (x W_{\text{up}}) \right) W_{\text{down}}
+   $$
+   *Lưu ý kích thước:* Để giữ nguyên tổng số tham số và FLOPs so với MLP chuẩn ($8 d_{\text{model}}^2$), chiều ẩn của SwiGLU được đặt là $d_{\text{ffn}} \approx \frac{8}{3} d_{\text{model}} \approx 2.67 d_{\text{model}}$ (thay vì $4d$ cũ).
+
 ## 2. Decoder-only (GPT) vs Encoder-decoder (T5)
 
 | | Decoder-only (GPT, LLaMA, Qwen) | Encoder-decoder (T5, BART, mT5) |

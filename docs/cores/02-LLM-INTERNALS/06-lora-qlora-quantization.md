@@ -16,7 +16,7 @@ Full fine-tune Qwen2.5-7B (7 tỉ tham số, fp16) cần: tham số model 14 GB 
 Quan sát: khi fine-tune, **hiệu số** của ma trận trọng số `ΔW` có **hạng (rank) rất thấp** — phần lớn tri thức mới nằm trong một không gian con nhỏ. Thay vì cập nhật `W` (shape `d×d`, ví dụ 4096×4096 = 16M tham số), LoRA đông lạnh `W` và train thêm 2 ma trận nhỏ:
 
 $$
-W' = W + \Delta W = W + B A, \qquad A \in \mathbb{R}^{r \times d},\ B \in \mathbb{R}^{d \times r},\ r \ll d
+W' = W + \Delta W = W + \frac{\alpha}{r} B A, \qquad A \in \mathbb{R}^{r \times d},\ B \in \mathbb{R}^{d \times r},\ r \ll d
 $$
 
 Với `r = 8`: `A` là 8×4096, `B` là 4096×8 → **65K tham số** thay vì 16M — nhỏ hơn ~250×.
@@ -27,6 +27,9 @@ import torch.nn as nn
 class LoRALinear(nn.Module):
     def __init__(self, d_in, d_out, r=8, alpha=16):
         super().__init__()
+        self.r = r
+        self.alpha = alpha
+        self.scaling = alpha / r
         self.W = nn.Linear(d_in, d_out, bias=False)   # ĐÔNG LẠNH, requires_grad=False
         self.W.weight.requires_grad = False
         self.A = nn.Linear(d_in, r, bias=False)       # train thêm
@@ -35,12 +38,12 @@ class LoRALinear(nn.Module):
         nn.init.zeros_(self.B.weight)                 # B = 0 → ΔW = 0 lúc đầu
 
     def forward(self, x):
-        return self.W(x) + self.B(self.A(x)) * (self.alpha / self.r)
+        return self.W(x) + self.B(self.A(x)) * self.scaling
 ```
 
 Vì `B` khởi tạo bằng 0, lúc đầu model **giống hệt** model gốc — không phá tri thức pretraining. Train chỉ A, B → optimizer state chỉ cho ~0.1–1% tham số → **chạy được trên 1 GPU 8–16 GB** (yêu cầu bonus project: fine-tune `Qwen2.5-0.5B` bằng LoRA trên Colab free GPU).
 
-Điểm cần nhớ: sau fine-tune, có thể **ghép** `W + BA` thành 1 ma trận (merge) để suy luận không tăng latency, hoặc lưu riêng adapter vài chục MB.
+Điểm cần nhớ: sau fine-tune, có thể **ghép** `W + (alpha / r) * BA` thành 1 ma trận (merge) để suy luận không tăng latency, hoặc lưu riêng adapter vài chục MB.
 
 ## 2. QLoRA
 
@@ -68,7 +71,7 @@ Tại sao model 3B chạy được trên CPU: trọng số 3B INT4 ≈ **1.6 GB*
 |-----------|-----|--------------|-----------|
 | **GGUF** (llama.cpp) | Q4_K_M, Q8_0... | **CPU + GPU nhẹ** | 1 file self-contained (metadata + trọng số), quantization "K-quant" hậu training (RTN có chọn lọc), chạy llama.cpp/Ollama — chuẩn cho máy cá nhân |
 | **GPTQ** | 3/4/8-bit | **GPU** | Quantize từng lớp với calibration set (tối ưu sai số bù trừ giữa các weight), kernel GPU nhanh (ExLlamaV2), cần GPU để suy luận |
-| **AWQ** | 4-bit | **GPU** (vLLM, TGI) | Bảo vệ 1% weight "quan trọng" (activation-aware) khỏi quantize → giữ chất lượng tốt hơn GPTQ ở cùng bit, batch throughput cao |
+| **AWQ** | 4-bit | **GPU** (vLLM, TGI) | Bảo vệ 1% kênh kích hoạt quan trọng bằng per-channel scaling rồi lượng tử hóa toàn bộ 4-bit đồng nhất → giữ chất lượng vượt trội GPTQ, tránh warp divergence, batch throughput cao |
 
 Khi nào dùng gì:
 - Chạy trên laptop/CPU, Ollama, app desktop → **GGUF**.
