@@ -73,5 +73,21 @@
 
 ---
 
+## 📚 Tài liệu chi tiết từng phần
+
+| STT | File tài liệu | Nội dung chính |
+|:---:|---|---|
+| 01 | [01-embedding-and-vector-search.md](01-embedding-and-vector-search.md) | Embedding model, chọn theo MTEB/tiếng Việt, Cosine/Dot/L2, HNSW & IVF |
+| 02 | [02-vector-db-pgvector-qdrant.md](02-vector-db-pgvector-qdrant.md) | Schema & truy vấn `pgvector` / `Qdrant`, cạm bẫy `ef_search` & `iterative_scan` |
+| 03 | [03-ingestion-parsing-chunking.md](03-ingestion-parsing-chunking.md) | Parse PDF (`Docling`/`Unstructured`), chiến lược chunking, metadata & idempotent pipeline |
+| 04 | [04-retrieval-reranking-hybrid.md](04-retrieval-reranking-hybrid.md) | Query rewriting, HyDE, Multi-query, Cross-encoder (`bge-reranker`), Hybrid BM25 + RRF |
+| 05 | [05-generation-citation-anti-hallucination.md](05-generation-citation-anti-hallucination.md) | Grounded prompting, citation `[N]`, xử lý thiếu context & chống prompt injection |
+| 06 | [06-evaluation-ragas.md](06-evaluation-ragas.md) | 4 metric Ragas, ma trận chẩn đoán, DeepEval/TruLens, Bootstrap CI & eval loop |
+| 07 | [07-project-docs-qa.md](07-project-docs-qa.md) | Spec & kết quả triển khai thực tế dự án `docs-qa` (V1 $\to$ V2a/V2b $\to$ V3 Eval) |
+| 08 | [08-resources-and-common-pitfalls.md](08-resources-and-common-pitfalls.md) | Tài nguyên chuẩn, lịch học gợi ý & 4 lỗi thường gặp |
+| 09 | [09-interview-qa.md](09-interview-qa.md) | **100 Câu hỏi Thực chiến & Phỏng vấn RAG (kèm Rubric 4 bậc & bài học `docs-qa`)** |
+
+---
+
 ## 🔗 Chuyển tiếp
 Xong GĐ3 → bạn có kỹ năng "hái ra tiền" nhất. GĐ4 ([04-VLM](../04-VLM/README.md)) mở rộng sang ảnh — multimodal là xu hướng hiện tại.

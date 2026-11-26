@@ -64,6 +64,17 @@ LIMIT 5;
 
 Trong đó: `<=>` là toán tử cosine distance, `<->` là L2, `<#>` là negative inner product — phải dùng đúng operator khớp với index (`vector_cosine_ops` ↔ `<=>`).
 
+> [!IMPORTANT] **3 cạm bẫy Production với `pgvector` HNSW:**
+> 1. **Giới hạn `2.000` chiều:** Kiểu `vector` tiêu chuẩn chỉ tạo được HNSW index tối đa `2.000` chiều (nếu dùng model `3072` chiều hãy dùng `halfvec(3072)` hoặc cắt Matryoshka về `1024/1536`).
+> 2. **Mặc định `hnsw.ef_search = 40`:** Nếu pipeline yêu cầu `LIMIT 50` ứng viên đưa vào reranker, `pgvector` sẽ âm thầm cắt cụt ở 40 dòng trừ khi nâng `ef_search` **bên trong một explicit transaction (`BEGIN; ... COMMIT;`)**, vì `SET LOCAL` bị bỏ qua ở chế độ autocommit:
+>    ```sql
+>    BEGIN;
+>    SET LOCAL hnsw.ef_search = 100;
+>    SELECT ... ORDER BY embedding <=> :query_vec LIMIT 50;
+>    COMMIT;
+>    ```
+> 3. **Mất kết quả khi lọc `WHERE doc_id = ...`:** HNSW mặc định lọc *sau khi* tìm top-k; với tập tài liệu nhỏ có thể trả về 0 dòng. Từ `pgvector >= 0.8.0`, hãy bật `SET LOCAL hnsw.iterative_scan = strict_order;` (hoặc `relaxed_order` nếu có bước Cross-Encoder rerank phía sau) trong transaction để HNSW tiếp tục duyệt đồ thị cho tới khi đủ `LIMIT`.
+
 ## Lựa chọn 2: Qdrant
 
 Qdrant là **vector database chuyên dụng** viết bằng Rust, chạy như service riêng (Docker hoặc Qdrant Cloud). Chọn Qdrant khi:
@@ -76,7 +87,15 @@ Ví dụ truy vấn cơ bản với client Python:
 
 ```python
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
+from qdrant_client.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    MatchValue,
+    PayloadSchemaType,
+    PointStruct,
+    VectorParams,
+)
 
 client = QdrantClient(url="http://localhost:6333")
 
@@ -84,7 +103,14 @@ client.create_collection(
     collection_name="docs",
     vectors_config=VectorParams(size=768, distance=Distance.COSINE),
 )
+# Tạo payload index để Filterable HNSW chạy tốc độ cao ở quy mô lớn
+client.create_payload_index(
+    collection_name="docs",
+    field_name="doc_id",
+    field_schema=PayloadSchemaType.KEYWORD,
+)
 
+# Lưu ý: PointStruct.id bắt buộc phải là số nguyên (int) hoặc UUID
 client.upsert("docs", points=[
     PointStruct(id=1, vector=[0.1] * 768,
                 payload={"doc_id": "handbook.pdf", "page": 3, "content": "..."})
@@ -116,3 +142,4 @@ hits = client.query_points(
 - [01 — Embedding & Vector Search](01-embedding-and-vector-search.md) — cosine/HNSW/IVF mà Vector DB dùng ở dưới lớp
 - [03 — Ingestion & Chunking](03-ingestion-parsing-chunking.md) — pipeline nạp dữ liệu vào bảng/collection trên
 - [07 — Project Docs-QA](07-project-docs-qa.md) — V1 của project dùng pgvector hoặc Qdrant
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn RAG](09-interview-qa.md) — phần Vector DB, HNSW, Multi-tenancy & MVCC snapshot

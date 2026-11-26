@@ -33,6 +33,9 @@ doc = DocumentConverter().convert("handbook.pdf").document
 md = doc.export_to_markdown()   # Markdown đã giữ heading/bảng → sẵn sàng chunk
 ```
 
+> [!TIP]
+> `doc.export_to_markdown()` rất tiện để thử nhanh, nhưng sẽ làm mất thông tin **số trang** từng đoạn. Khi triển khai hệ thống có trích dẫn trang (như `docs-qa`), hãy duyệt qua `doc.iterate_items()` để giữ nguyên `page_no` và tọa độ từng ô bảng (`table_cells`).
+
 Lời khuyên: đừng tự parse PDF bằng regex — hãy để thư viện chuyên dụng xử lý layout, rồi bạn tập trung vào chunking.
 
 ## Chiến lược chunking
@@ -73,6 +76,8 @@ Cắt theo **sự thay đổi ngữ nghĩa** thay vì độ dài: nhúng từng 
 Tận dụng cấu trúc tài liệu: mỗi mục `##`/`###` (từ Markdown/Docling/HTML) thành một hoặc vài chunk. Giữ đúng ranh giới logic mà tác giả đã viết. Chiến lược này kết hợp tốt với fixed-size: chunk theo heading trước, nếu mục nào quá dài thì cắt nhỏ thêm bằng fixed-size.
 
 **Khuyến nghị thực hành:** thử **256 / 512 / 1024** token và **đo** bằng eval (file 06) thay vì đoán. Văn bản pháp lý, FAQ hợp chunk nhỏ (256–512); tài liệu giải thích khái niệm hợp chunk to hơn (512–1024).
+
+> [!NOTE] **Kỹ thuật nâng cao (Mid/Senior):** Khi chunk nhỏ dễ mất ngữ cảnh hoặc mất tên chủ thể/năm tháng ở đầu mục, hãy tìm hiểu **Parent-Child (Small-to-Big)** (embed đoạn 200 token nhưng trả cả đoạn cha 1000 token cho LLM) và **Contextual Retrieval** (gắn 1–2 câu ngữ cảnh đầu mỗi chunk trước khi embed/BM25) — chi tiết tại [09-interview-qa.md](09-interview-qa.md).
 
 ## Metadata: nguồn, trang, thời gian
 
@@ -116,3 +121,4 @@ Pipeline này cần **chạy được lặp lại** (re-index khi tài liệu đ
 - [02 — Vector DB: pgvector & Qdrant](02-vector-db-pgvector-qdrant.md) — bước "store" vào đâu
 - [04 — Retrieval & Hybrid Search](04-retrieval-reranking-hybrid.md) — chunk tốt thì retrieval mới tốt
 - [06 — Evaluation với Ragas](06-evaluation-ragas.md) — đo chunk size nào tốt nhất
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn RAG](09-interview-qa.md) — câu hỏi về Docling, Quality Gate, bảng biểu, PII & Idempotency

@@ -70,9 +70,15 @@ Mục tiêu cuối GĐ3: bạn không chỉ “dùng được RAG” mà **hiể
 
 **Ma trận nhanh:** context recall thấp → sửa chunking/multi-query/hybrid; context precision thấp → thêm reranker; cả hai ổn mà faithfulness vẫn thấp → lúc đó mới sửa prompt. Thứ tự này tiết kiệm hàng tuần công sức vô ích.
 
+> [!WARNING] **3 bẫy Production bổ sung ghi nhận từ `docs-qa`:**
+> - **Hybrid RRF không có Reranker** (`v2b_norerank`) làm từ khóa nhiễu lọt top-k, khiến Context Recall tụt xuống `0.611` và False Refusal Rate vọt lên `38.9%` (tệ hơn cả Dense thuần `v1`).
+> - **Reasoning model cạn budget (`num_predict=256`)** tiêu hết token cho thinking dẫn đến `content` rỗng $\to$ API trả HTTP `502` (cần nâng `GENERATOR_NUM_PREDICT` kèm nới `num_ctx`).
+> - **Xung đột wheel PyTorch/Torchvision CPU** khi đóng gói Docling lên Docker VPS: bắt buộc ghim cặp `+cpu` khớp nhau và test toán tử ngay lúc build image.
+
 ## Liên kết
 
 - [01 — Embedding & Vector Search](01-embedding-and-vector-search.md) — dùng MTEB Leaderboard để chọn model
 - [03 — Ingestion & Chunking](03-ingestion-parsing-chunking.md) — lỗi chunk size mặc định
 - [06 — Evaluation với Ragas](06-evaluation-ragas.md) — giải pháp cho lỗi quên eval
 - [07 — Project Docs-QA](07-project-docs-qa.md) — project áp dụng tất cả điều trên
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn RAG](09-interview-qa.md) — toàn bộ cạm bẫy kỹ thuật, bảo mật và debug thực tế

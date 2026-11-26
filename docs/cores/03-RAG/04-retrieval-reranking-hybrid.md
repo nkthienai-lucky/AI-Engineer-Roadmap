@@ -54,8 +54,9 @@ from sentence_transformers import CrossEncoder
 reranker = CrossEncoder("BAAI/bge-reranker-v2-m3")
 pairs = [(query, chunk) for chunk in retrieved_chunks]   # 20–50 cặp
 scores = reranker.predict(pairs)
-ranked = [c for _, c in sorted(zip(scores, retrieved_chunks), reverse=True)]
-top_k = ranked[:5]   # 5 chunk "đúng" nhất đưa vào prompt
+# Sắp xếp theo index để tránh TypeError khi 2 chunk trùng điểm và giữ tie-break ổn định
+order = sorted(range(len(retrieved_chunks)), key=lambda i: (-float(scores[i]), i))
+top_k = [retrieved_chunks[i] for i in order[:5]]   # 5 chunk "đúng" nhất đưa vào prompt
 ```
 
 **Cấu trúc chuẩn của pipeline cải thiện:** bi-encoder retrieval (top-50) → cross-encoder rerank → lấy top-5 cho LLM.
@@ -66,13 +67,13 @@ Vector search giỏi **ngữ nghĩa** ("bảo hành bao lâu" khớp "thời h�
 
 **Hybrid search** chạy **cả hai** rồi gộp kết quả:
 
-1. **BM25:** truy vấn từ khóa trên text chunks (Postgres có `tsvector`/`ts_rank`; Qdrant build sẵn sparse vector BM25).
+1. **BM25:** truy vấn từ khóa trên text chunks (dùng `rank_bm25` trên app hoặc extension chuyên dụng như `pg_search`/ParadeDB trong Postgres, hoặc sparse vector BM25/FastEmbed trong Qdrant — lưu ý `tsvector`/`ts_rank` mặc định của Postgres chỉ gần với TF-IDF chứ chưa có bão hòa `k1`/`b` chuẩn BM25).
 2. **Vector:** truy vấn embedding như bình thường.
 3. **Gộp bằng RRF (Reciprocal Rank Fusion):** không so sánh điểm của hai hệ thống (thang điểm khác nhau, không so được), mà so sánh **thứ hạng**:
 
 $$\text{RRF}(d) = \sum_{r \in R} \frac{1}{k + \text{rank}_r(d)}$$
 
-với $k \approx 60$ (hằng số chuẩn), $R$ là tập các bảng xếp hạng. Tài liệu có mặt ở cả hai hệ thống, hoặc đứng hạng cao trong một hệ thống, sẽ được đẩy lên trên. RRF đơn giản, không cần tune trọng số, và hoạt động tốt bất chấp thang điểm khác nhau.
+với $k \approx 60$ (hằng số chuẩn giúp giảm chấn thứ hạng), $R$ là tập các bảng xếp hạng (có thể gắn thêm trọng số `Weighted RRF` nếu muốn ưu tiên dense hoặc lexical hơn). Tài liệu có mặt ở cả hai hệ thống, hoặc đứng hạng cao trong một hệ thống, sẽ được đẩy lên trên. **Lưu ý thực nghiệm:** Hybrid RRF luôn nên đi kèm Cross-encoder Reranker phía sau để lọc từ khóa nhiễu (xem [09-interview-qa.md](09-interview-qa.md)).
 
 **Khi nào dùng:** tài liệu có nhiều thuật ngữ chuyên môn/mã số/tên riêng (y tế, pháp lý, kỹ thuật) — tức là khi eval cho thấy câu hỏi về từ khóa hiếm bị retrieval bỏ sót.
 
@@ -82,3 +83,4 @@ với $k \approx 60$ (hằng số chuẩn), $R$ là tập các bảng xếp hạ
 - [05 — Generation & Chống hallucination](05-generation-citation-anti-hallucination.md) — dùng top-k đã rerank để sinh câu trả lời
 - [06 — Evaluation với Ragas](06-evaluation-ragas.md) — đo context precision/recall để biết có cần rerank/hybrid không
 - [07 — Project Docs-QA](07-project-docs-qa.md) — V2 thêm reranker + hybrid search
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn RAG](09-interview-qa.md) — giải thích chi tiết Weighted RRF, `Sentence Window`, `ColBERT` và bài học `v2b_norerank`

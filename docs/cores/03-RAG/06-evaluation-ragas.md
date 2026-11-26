@@ -44,23 +44,36 @@
 
 ## Framework: Ragas (bắt buộc), DeepEval, TruLens
 
-- **Ragas** ([docs.ragas.io](https://docs.ragas.io/)) — **bắt buộc** theo roadmap. Chuyên đánh giá RAG, tính đủ 4 metric trên (một số metric dùng LLM-as-judge), xuất bảng số liệu chi tiết. Dùng trực tiếp:
+- **Ragas** ([docs.ragas.io](https://docs.ragas.io/)) — **bắt buộc** theo roadmap. Chuyên đánh giá RAG, tính đủ 4 metric trên (một số metric dùng LLM-as-judge), xuất bảng số liệu chi tiết. Trên Ragas `0.4.x` nên dùng `EvaluationDataset` / `SingleTurnSample` (schema mới) và truyền rõ `llm=` / `embeddings=`:
 
 ```python
-from ragas import evaluate
-from ragas.metrics import faithfulness, answer_relevancy, context_precision, context_recall
-from datasets import Dataset
+from ragas import EvaluationDataset, SingleTurnSample, evaluate
+from ragas.metrics import (
+    answer_relevancy,
+    context_precision,
+    context_recall,
+    faithfulness,
+)
 
-data = Dataset.from_dict({
-    "question": ["Sản phẩm bảo hành bao lâu?"],
-    "answer": ["Bảo hành 24 tháng [1]."],
-    "contexts": [["Sản phẩm được bảo hành 24 tháng..."]],
-    "ground_truth": ["24 tháng"],
-})
-result = evaluate(data, metrics=[faithfulness, answer_relevancy,
-                                 context_precision, context_recall])
-print(result)   # bảng điểm từng metric
+dataset = EvaluationDataset(samples=[
+    SingleTurnSample(
+        user_input="Sản phẩm bảo hành bao lâu?",
+        response="Bảo hành 24 tháng [1].",
+        retrieved_contexts=["Sản phẩm được bảo hành 24 tháng..."],
+        reference="24 tháng",
+    )
+])
+# Truyền llm=... và embeddings=... đã khởi tạo (OpenAI-compatible hoặc Ollama)
+result = evaluate(
+    dataset=dataset,
+    metrics=[faithfulness, answer_relevancy, context_precision, context_recall],
+    llm=judge_llm,
+    embeddings=judge_embeddings,
+)
+print(result)
 ```
+
+> [!NOTE] **Lưu ý API `ragas 0.4.x`:** Hàm `evaluate(...)` hiện yêu cầu đối tượng chuẩn `Metric` từ `ragas.metrics` (giống `docs-qa/src/docsqa/eval/judges.py`). Các lớp mới trong `ragas.metrics.collections` (như `Faithfulness(llm=judge_llm)`) đòi truyền `llm=` lúc khởi tạo và gọi qua `await metric.ascore(...)` / `@experiment`, **không** truyền vào `evaluate(...)` để tránh `TypeError`.
 
 - **DeepEval** — framework test kiểu unit-test cho LLM (viết test case assert metric ≥ ngưỡng), hợp đưa eval vào CI/CD.
 - **TruLens** — theo dõi/đánh giá ứng dụng LLM với bộ "triad" (context relevance, groundedness, answer relevance) tương đương 4 metric trên, mạnh về observability.
@@ -93,6 +106,12 @@ Xây dataset (30+ câu) ──▶ Chạy pipeline ──▶ Đánh giá bằng R
 3. **Đo lại:** cùng dataset, cùng metric — so số liệu trước/sau bằng bảng (yêu cầu DoD: bảng "naive vs +rerank vs +hybrid").
 4. **Lặp** cho tới khi đạt DoD (faithfulness > 0.8, context recall > 0.7).
 
+> [!TIP] **Kỷ luật Eval thực chiến (từ dự án `docs-qa`):**
+> - **Đo cả Out-of-Scope & False Refusal Rate:** Đừng chỉ nhìn `Faithfulness` — một prompt quá chặt có thể khiến model từ chối oan cả câu có đáp án.
+> - **Gold-span containment thay vì Page-level hit:** Chấm chunk trúng chỉ khi nó thực sự *chứa đoạn đáp án vàng*, tránh để chunk khác trên cùng trang làm đẹp giả tạo điểm Recall.
+> - **Cảnh giác NaN / Pairwise Deletion Bias & Cỡ mẫu nhỏ:** Một số metric như `answer_relevancy` có thể trả `NaN` khi judge lỗi parse hoặc câu từ chối; nếu drop NaN không đồng đều giữa 2 cấu hình sẽ làm méo kết quả so sánh. Hãy luôn đóng băng `dev / held-out` split và xem **khoảng tin cậy Bootstrap (CI lower bound)** thay vì chỉ nhìn điểm trung bình.
+> - **Cô lập module Eval Judge khỏi Web App:** Không import code API Judge vào runtime phục vụ người dùng để tránh rò rỉ dữ liệu PDF mật ra bên ngoài.
+
 Đây chính là lý do "quên eval = sửa trong mù" là lỗi thường gặp (file 08).
 
 ## Advanced (đọc khái niệm)
@@ -106,3 +125,4 @@ Xây dataset (30+ câu) ──▶ Chạy pipeline ──▶ Đánh giá bằng R
 - [05 — Generation & Chống hallucination](05-generation-citation-anti-hallucination.md) — sửa faithfulness/answer relevancy
 - [07 — Project Docs-QA](07-project-docs-qa.md) — V3: eval Ragas 30+ câu hỏi, bảng so sánh, DoD số liệu
 - [08 — Tài nguyên & Lỗi thường gặp](08-resources-and-common-pitfalls.md) — link Ragas docs
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn RAG](09-interview-qa.md) — bài học Bootstrap CI, Gold-span, LLM-as-Judge biases & Observability

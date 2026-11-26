@@ -80,6 +80,22 @@ Luồng người dùng: **upload PDF → hỏi → trả lời kèm nguồn (tra
 - [ ] **UI:** upload → hỏi → trả lời kèm nguồn, click ra được đoạn gốc
 - [ ] **Deploy:** app chạy trên Render free hoặc Oracle VPS, người khác truy cập được
 
+## Triển khai Stage 3 trong repo `docs-qa`
+
+- Repo triển khai độc lập tại `AI-Engineer-LLM/docs-qa`; pipeline V1 viết tay, V2a/V2b, FastAPI và Gradio đã hoàn chỉnh. **Runtime/API/UI default hiện tại: `V2a`** (dense candidates + cross-encoder reranking); `v1`, `v2b` và `v2b_norerank` vẫn được giữ để so sánh.
+- **Trạng thái triển khai thực tế (`docs/deployment-vps.md`, 2026-11-23 $\to$ 2026-11-25):** Đã chuyển sang mục tiêu **VPS với Docker Compose (CPU image ~3.24 GB)**. Runtime dùng Cloudflare Workers AI (embedding/reranking) + endpoint chat OpenAI-compatible (Cent-AI) + PostgreSQL/pgvector private. Gradio UI đã được publish qua HTTPS (Instabox proxy) kèm login bắt buộc, trong khi API (`127.0.0.1:8001`) và DB giữ loopback-only. Đây là vận hành single-operator thử nghiệm, chưa phải dịch vụ công khai multi-tenant.
+- **Eval protocol v2 (`eval/protocol-v2/`):** Dùng `44` câu hỏi (`24` dev, `20` held-out; `18` câu in-scope mỗi split được Ragas chấm, `8` out-of-scope gồm `6` dev + `2` held-out); `q02` đã được loại và thay bằng `q45`, ID split đóng băng bằng SHA-256 trong `split.json`.
+- **Kết quả đo thật trên Held-out** tại [`eval/protocol-v2/report-final-rerun-gpu-api/report.md`](../../../../docs-qa/eval/protocol-v2/report-final-rerun-gpu-api/report.md) *(chạy với `generation_k=1`, judge `api_claude_sonnet_5_5`, là lượt **post-interruption rerun** — không phải pristine first-pass benchmark)*:
+
+| Cấu hình | Faithfulness | Answer relevancy | Context precision | Context recall | False Refusal Rate | Đạt ngưỡng CI |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| `v1` (Dense) | 0.972 | 0.704 | 0.889 | 0.833 | 22.2% | Faith ✅ / Recall ❌ |
+| **`v2a` (Dense + Rerank)** | **0.938** | **0.760** | **0.889** | **0.889** | **5.6%** | **Cả 2 ✅** |
+| `v2b` (Hybrid + Rerank) | 0.921 | 0.770 | 0.889 | 0.889 | 5.6% | Faith ❌ / Recall ✅ |
+| `v2b_norerank` | 0.861 | 0.445 | 0.611 | 0.611 | 38.9% | Cả 2 ❌ |
+
+- **Caveats thống kê quan trọng:** Với `n=18` in-scope (`n=2` OOS trên held-out), mọi so sánh cặp trên held-out đều cho `no_detectable_difference` (tập held-out chỉ có `1` câu `rare_keyword`); `answer_relevancy` có `6–7/18` giá trị `NaN` trên held-out cho `v1`/`v2a`/`v2b`; chỉ có 1 API judge (`judge_correlation=null`); và các chỉ số retrieval lưu trong report dùng metric page-level cũ trước khi chuyển sang gold-span containment.
+
 ## Liên kết
 
 - [03 — Ingestion & Chunking](03-ingestion-parsing-chunking.md) — phần việc của V1 (tuần 9)
@@ -87,3 +103,4 @@ Luồng người dùng: **upload PDF → hỏi → trả lời kèm nguồn (tra
 - [05 — Generation & Chống hallucination](05-generation-citation-anti-hallucination.md) — prompt + citation cho UI
 - [06 — Evaluation với Ragas](06-evaluation-ragas.md) — phần việc của V3 (tuần 11)
 - [08 — Tài nguyên & Lỗi thường gặp](08-resources-and-common-pitfalls.md) — tránh các bẫy khi làm project
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn RAG](09-interview-qa.md) — phân tích sâu kiến trúc & bài học vận hành `docs-qa`

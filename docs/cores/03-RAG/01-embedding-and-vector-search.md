@@ -21,11 +21,12 @@ Ví dụ dùng embedding API (OpenAI-compatible hoặc model local qua `sentence
 from sentence_transformers import SentenceTransformer
 
 model = SentenceTransformer("intfloat/multilingual-e5-large")
-vec = model.encode("RAG là gì?")
+# Họ multilingual-e5 yêu cầu gắn prefix "query: " cho câu hỏi và "passage: " cho tài liệu
+vec = model.encode("query: RAG là gì?", normalize_embeddings=True)
 print(vec.shape)  # (1024,) — 1 vector 1024 chiều cho 1 câu
 ```
 
-Lưu ý quan trọng: vector chỉ "có nghĩa" khi so sánh với các vector **cùng model, cùng chiều**. Không trộn vector từ hai model khác nhau trong một index.
+Lưu ý quan trọng: vector chỉ "có nghĩa" khi so sánh với các vector **cùng model, cùng chiều** (và đúng prefix quy định). Không trộn vector từ hai model khác nhau trong một index.
 
 ## Chọn embedding model theo tiêu chí gì
 
@@ -48,7 +49,7 @@ Chỉ đo **hướng** của vector, không đo độ dài. Giá trị trong kho
 
 $$u \cdot v = \sum_i u_i v_i$$
 
-Đo cả hướng lẫn **độ lớn** (magnitude). Nếu vector đã được chuẩn hóa (unit norm) thì dot product = cosine. Dùng dot product khi model được huấn luyện với norm mang thông tin (ví dụ một số model E5, BGE) — vector "tự tin" hơn có norm lớn hơn.
+Đo cả hướng lẫn **độ lớn** (magnitude). Nếu vector đã được chuẩn hóa (unit norm — mặc định được khuyến nghị ở hầu hết model hiện đại như `E5`, `BGE`, `Qwen3-Embedding`) thì dot product = cosine và nhanh hơn một chút. Dùng dot product riêng biệt khi gặp các kiến trúc retrieval không chuẩn hóa mà norm chứa thông tin độ tự tin (ví dụ một số encoder kiểu DPR).
 
 ### L2 (Euclidean distance)
 
@@ -107,3 +108,4 @@ Tăng $n_{probe}$ → chính xác hơn nhưng chậm hơn. IVF hay dùng trong F
 - [02 — Vector DB: pgvector & Qdrant](02-vector-db-pgvector-qdrant.md) — nơi lưu và truy vấn các vector này
 - [03 — Ingestion & Chunking](03-ingestion-parsing-chunking.md) — tạo ra các đoạn văn bản cần embedding
 - [08 — Tài nguyên & Lỗi thường gặp](08-resources-and-common-pitfalls.md) — MTEB Leaderboard, tài liệu học thêm
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn RAG](09-interview-qa.md) — câu hỏi về MRL, Quantization, `query_instruction` và Unicode tiếng Việt
