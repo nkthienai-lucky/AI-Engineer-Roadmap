@@ -96,6 +96,13 @@ Luồng người dùng: **upload PDF → hỏi → trả lời kèm nguồn (tra
 
 - **Caveats thống kê quan trọng:** Với `n=18` in-scope (`n=2` OOS trên held-out), mọi so sánh cặp trên held-out đều cho `no_detectable_difference` (tập held-out chỉ có `1` câu `rare_keyword`); `answer_relevancy` có `6–7/18` giá trị `NaN` trên held-out cho `v1`/`v2a`/`v2b`; chỉ có 1 API judge (`judge_correlation=null`); và các chỉ số retrieval lưu trong report dùng metric page-level cũ trước khi chuyển sang gold-span containment.
 
+### Cập nhật 2026-11-30 (sau đợt rà soát chất lượng)
+
+- Mặc định `NUM_CTX` của `docs-qa` nâng từ 4096 lên **8192**: với 4096, ngân sách prompt chỉ còn 840 nên năm chunk 512 từ bị `PromptBudgetError`. Công thức ngân sách vẫn trừ chỗ cho context hai lần (đã ghi trong *Known limitations* của README).
+- Bảng kết quả ở trên chạy với `generation_k=1` và **trước** các thay đổi pipeline: prompt thêm quy tắc trích dẫn, trích dẫn ngoài khoảng → từ chối, thử lại với chunk top-1, và nhận diện câu từ chối kèm dấu `[N]`. Các thay đổi này chưa được đánh giá lại, nên số liệu là "đo gần nhất đã ghi", chưa phải số của code hiện tại.
+- Reranker trên GPU (`RERANKER_DEVICE=cuda`) chạy được trên RTX 5060 nhưng cùng Ollama `qwen3.5:9b` chiếm 7.8/8.1 GiB VRAM, gần như hết chỗ; giữ `cpu` làm mặc định.
+- Embedding gọi cloud được chia batch 64 (trước đây gửi cả tài liệu một request); `/ready` và `/health` không còn bị `/config` chặn; lỗi timeout parse PDF hiển thị đúng; UI hiện tên file thay vì mã băm trong trích dẫn.
+
 ## Liên kết
 
 - [03 — Ingestion & Chunking](03-ingestion-parsing-chunking.md) — phần việc của V1 (tuần 9)

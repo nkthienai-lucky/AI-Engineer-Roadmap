@@ -166,11 +166,11 @@ if __name__ == "__main__":
 
 Điểm qua từng mục trước khi tuyên bố xong GĐ1:
 
-- [ ] `python chat.py` chạy được, stream mượt — test bằng câu hỏi dài, xem token có ra từng mảnh không
-- [ ] Đổi model/backend không phải sửa code logic — thử đổi env var sang backend còn lại, code chạy nguyên trạng
+- [x] `python chat.py` chạy được, stream mượt (✅ 2026-11-30) — test bằng câu hỏi dài, xem token có ra từng mảnh không
+- [x] Đổi model/backend không phải sửa code logic (✅ 2026-11-30) — thử đổi env var sang backend còn lại, code chạy nguyên trạng
 - [ ] Chế độ system prompt tùy chỉnh — đổi `LLM_SYSTEM` thấy phong cách bot đổi theo
-- [ ] Lịch sử hội thoại giữ đúng — hỏi "câu trước tôi hỏi gì?" và bot trả lời được
-- [ ] Demo URL hoạt động, gửi được cho bạn bè xem — mở link ở máy khác/chat thử
+- [x] Lịch sử hội thoại giữ đúng (✅ 2026-11-30) — hỏi "câu trước tôi hỏi gì?" và bot trả lời được
+- [x] Demo URL hoạt động, gửi được cho bạn bè xem (✅ 2026-11-30) — mở link ở máy khác/chat thử
 - [ ] README có ảnh screenshot + hướng dẫn chạy — người lạ clone về chạy được trong 5 phút
 - [ ] Không hard-code API key — tìm `sk-` trong code phải không thấy gì
 

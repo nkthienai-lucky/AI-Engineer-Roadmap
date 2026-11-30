@@ -65,9 +65,9 @@
 4. Deploy 1 phiên bản web lên **Render free** (Gradio) — có URL public *(HF Spaces đã hết free cho Gradio từ 2026 — dùng Render)*
 
 **Tiêu chí hoàn thành (DoD):**
-- [ ] `python chat.py` chạy được, stream mượt
-- [ ] Đổi model/backend không phải sửa code logic
-- [ ] Demo URL hoạt động, gửi được cho bạn bè xem
+- [x] `python chat.py` chạy được, stream mượt — ✅ chạy lại 2026-11-30 với Ollama `qwen3.5:9b`, có nhớ ngữ cảnh giữa các lượt
+- [x] Đổi model/backend không phải sửa code logic — ✅ đã chạy Ollama, xkiro và Vilao chỉ bằng đổi env var
+- [x] Demo URL hoạt động, gửi được cho bạn bè xem — ✅ https://chatbot-cli.onrender.com (kiểm tra 2026-11-30; backend LLM do `LLM_*` trên Render quyết định, có thể đổi mà không deploy lại code)
 - [ ] README có ảnh screenshot + hướng dẫn chạy
 
 ---

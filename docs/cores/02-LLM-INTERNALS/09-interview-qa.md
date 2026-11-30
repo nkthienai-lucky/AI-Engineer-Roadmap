@@ -473,9 +473,9 @@ Hệ số scaling $\frac{\alpha}{r}$ đóng vai trò tương tự như một Lea
 
 ### Câu 74: Phân tích kết quả thực nghiệm QLoRA trong project Mini-GPT trên GPU RTX 5060.
 *(Số liệu thực tế từ `mini-gpt/LESSONS.md`)*
-* Fine-tune mô hình `Qwen3.5-0.8B` trên RTX 5060 mất chỉ **~6 phút** train, loss giảm từ 3.05 xuống 0.54.
-* **Kết quả đo đạc:** Độ tuân thủ JSON-schema tăng vọt từ **0% lên 93.3%** trên 30 câu kiểm thử hold-out.
-* **Kích thước Adapter:** Chỉ chiếm **0.14% tổng tham số (~13MB)**.
+* Fine-tune mô hình `Qwen3.5-0.8B` trên RTX 5060 mất chỉ **~6 phút** train, loss giảm từ 3.05 xuống ~0.5.
+* **Kết quả đo đạc:** Độ tuân thủ JSON-schema tăng vọt từ **0% lên ~90–93%** trên 30 câu kiểm thử hold-out (28/30 lần đo đầu, 27/30 khi đo lại 2026-11-30 với phiên bản thư viện mới; n=30 nên 1 mẫu = 3.3 điểm). Chỉ đo tuân thủ định dạng, không đo độ đúng nội dung.
+* **Kích thước Adapter:** Chỉ chiếm **0.14% tổng tham số (~4.3MB, 1.08M tham số fp32)**.
 * **Bài học then chốt:** 0.14% tham số là đủ để bẻ khóa hoàn toàn **hành vi và format output** của mô hình, chứng minh fine-tuning dùng để uốn nắn phong cách/cấu trúc chứ không phải để nhồi nhét kiến thức mới.
 
 ### Câu 75: Bug thực tế trong hệ sinh thái `transformers` khi fine-tune SFT bằng hàm `apply_chat_template` là gì?

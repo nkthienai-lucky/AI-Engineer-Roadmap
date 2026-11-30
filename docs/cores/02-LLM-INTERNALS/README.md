@@ -80,6 +80,8 @@
 
 *Bonus hoàn thành 2026-11-10 (không cần Colab — chạy local trên RTX 5060):* BPE tokenizer viết tay kiểu minbpe (nén 1.000→0.496 token/char) và QLoRA Qwen3.5-0.8B (JSON-format compliance 0%→93.3% với adapter 0.14% params). Chi tiết: `mini-gpt/README.md` + `mini-gpt/LESSONS.md`.
 
+*Đo lại 2026-11-30 trên RTX 5060 (torch 2.15 / transformers 5.24 / peft 0.22): **27/30 = 90.0%**. Train lại cả commit cũ lẫn code mới trong cùng môi trường đều ra 27/30, nên chênh 1 mẫu so với 28/30 ban đầu đến từ phiên bản thư viện, không phải do code. Với n=30, 1 mẫu = 3.3 điểm: ghi kết quả là ~90–93%, và chỉ đo tuân thủ định dạng JSON, không đo độ đúng nội dung. Bộ test đầy đủ trên GPU: 84 pass, 0 skip (82 test ban đầu + test mới).*
+
 ---
 
 ## ⚠️ Lỗi thường gặp
