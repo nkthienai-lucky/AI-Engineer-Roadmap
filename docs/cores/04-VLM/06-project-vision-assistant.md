@@ -82,15 +82,17 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 ## Triển khai Stage 4 trong repo `vision-assistant` (lựa chọn B)
 
 - Repo độc lập tại `AI-Engineer-LLM/vision-assistant`: gateway **Rust + Axum** (preprocess → VLM → validator schema + luật nghiệp vụ → tuỳ chọn đối chiếu OCR), UI React, Cloudflare Worker, eval Python.
-- **Pipeline v2:** `gemma4:e4b` đọc thẳng ảnh đã chuẩn hoá (cạnh dài 2048 px) → JSON theo grammar ép đủ khoá → validator. `verify=true` chạy thêm `glm-ocr` để đối chiếu tổng tiền / MST / ngày / tên / tiền tệ, chỉ gắn cờ khi **mâu thuẫn**.
+- **Pipeline v3:** `gemma4:e4b` đọc thẳng ảnh đã chuẩn hoá (cạnh dài 2048 px) → JSON theo grammar ép đủ khoá → validator. `verify=true` (mặc định trong UI): lượt đọc **không suy luận**, `glm-ocr` (ảnh 1536 px) đối chiếu tổng tiền / tiền hàng / thuế / MST / ngày / tên / tiền tệ, và **chỉ khi có cờ** mới đọc lại có suy luận. Cả hai model thường trú trên GPU 8 GB.
 - **Lệch so với spec gốc (có chủ đích):** dùng GPU RTX 5060 8 GB thay vì CPU; Ollama thay cho `transformers`; React thay cho Gradio; cặp model gemma4 / glm-ocr / qwen3.5 thay cho SmolVLM2 / Qwen2.5-VL vì cần đọc tiếng Việt có dấu; deploy Cloudflare Worker + Modal GPU vì VLM 6.6 GB không chạy nổi trên Render free và cần demo chạy cả khi máy nhà tắt.
 
 **Kết quả đo** (20 ảnh tổng hợp, RTX 5060, Ollama 0.40.14, 2026-11-30) — *smoke evidence cho pipeline, không phải chất lượng trên chứng từ thật*:
 
 | Cấu hình | Trường đúng | p50 | p95 | VRAM |
 |---|:---:|:---:|:---:|:---:|
-| **gemma4:e4b đọc ảnh (mặc định)** | **95.7%** | **8.3 s** | **11.0 s** | 5.2 GB |
-| gemma4 + verify glm-ocr | 95.7% | 20.9 s | 24.2 s | 5.2 GB |
+| **v3 verify adaptive (mặc định UI)** | **95.7%** | **7.3 s** | 21.0 s | 7.8 GB (2 model) |
+| v3 một lượt có suy luận (`verify=false`) | 95.7% | 8.4 s | 16.9 s | 4.7 GB |
+| v2 gemma4 + verify (đổi model mỗi ảnh) | 95.7% | 20.9 s | 24.2 s | 5.2 GB |
+| chỉ đọc nhanh, không OCR | 94.3% | 3.4 s | 4.5 s | 4.7 GB — **không an toàn** (2 lỗi số không bị cờ) |
 | glm-ocr text → gemma4 (pipeline cũ) | 81.4% | 19.7 s (TB) | — | 5.2 GB |
 | glm-ocr tự trích JSON | 45% | 2.9 s | 3.2 s | 2.9 GB |
 | qwen3.5:9b | — | ~100 s/ảnh | — | 6.7 GB |
@@ -102,9 +104,9 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 
 | Trường hợp | Thời gian chờ |
 |---|:---:|
-| Container lạnh → `/health` | 18 s |
-| Lượt đầu (nạp weights) | ~110 s |
-| GPU nóng: biên lai / hoá đơn nghiêng / hoá đơn + verify | 4–6 s / 10–12 s / 15–19 s |
+| Container lạnh lần đầu → sẵn sàng (2 model nóng) / các lần sau (có cache JIT CUDA) | 162 s / 29 s |
+| Lượt đầu sau khi sẵn sàng | 19–25 s (trước: ~110 s) |
+| GPU nóng: biên lai / hoá đơn, verify | 3.3–4.7 s / 8.1–11.7 s (trước: 4–6 s / 15–19 s) |
 
 **Còn mở:** bộ ảnh chứng từ thật có nhãn; đo CPU; luồng upload riêng tư qua R2 + Queue (chưa có consumer, R2 chưa bật); proxy Modal đôi khi giữ request 24–145 s.
 

@@ -82,7 +82,13 @@ Những lỗi dưới đây chỉ lộ ra khi chạy thật trên GPU và deploy
 6. **Thời gian chờ phải tách theo từng bước.** OCR (120 s) và VLM (420 s) có timeout riêng và mã lỗi ổn định (`ocr_timeout`, `vlm_timeout`…); proxy dev phải chờ lâu hơn gateway, nếu không UI báo lỗi chung chung trong khi gateway vẫn đang chạy.
 7. **Deploy cloud GPU:** loại GPU rẻ có thể hết chỗ (L4 trên Modal treo vô hạn) → khai báo danh sách dự phòng (L4 → A10G → T4). Bake weights vào image, mở cổng trước rồi nạp model ở luồng nền: `/health` lên sau ~18 s, lượt đầu chờ nạp weights ~110 s. Proxy web của Modal cắt ở 150 s, nên client phải theo redirect hoặc có timeout riêng.
 8. **Demo công khai chỉ nhận id ảnh mẫu**, không nhận bytes: server tự đọc ảnh từ static assets, token GPU chỉ nằm ở Worker, có giới hạn theo IP + trần theo ngày để chặn chi phí.
-9. **Bộ ảnh tổng hợp chỉ là smoke test.** Ground truth chính xác nhưng render sạch dễ hơn ảnh thật — không báo cáo 95.7% như chất lượng thật.
+9. **Đo từng bước trước khi tối ưu.** Gửi đúng request tới Ollama và đọc `load_duration` / `prompt_eval_*` / `eval_*`: decode chiếm phần lớn (60% là "suy nghĩ" ẩn), prefill ảnh < 1.5 s, overhead gateway ~3%, nạp lạnh 46 s. Tốc độ decode đã gần trần băng thông VRAM, nên chỉ còn cách **sinh ít token hơn**.
+10. **Tắt suy luận chỉ an toàn khi có lưới an toàn.** `think:false` nhanh ~2.5 lần nhưng đọc sai tổng tiền và bỏ trống MST mà validator không phát hiện. Thiết kế tốt hơn: đọc nhanh → OCR đối chiếu → chỉ đọc lại có suy luận khi có cờ (p50 13.4 s → 7.3 s, độ chính xác giữ nguyên).
+11. **Hai model cùng thường trú phụ thuộc thứ tự nạp.** gemma4 + glm-ocr vừa 7.8/8 GB nếu nạp VLM trước; nạp OCR trước thì Ollama ước lượng VLM không vừa và gỡ OCR. Preflight VRAM cũng phải biết model của mình đã nằm sẵn, nếu không sẽ gỡ và nạp lại mỗi request.
+12. **Chạy hai model song song trên một GPU chậm hơn tuần tự** (decode 182 → 34 token/s) — tranh băng thông bộ nhớ.
+13. **Cold start trên cloud có hai bẫy ẩn:** filesystem tải lười làm lượt suy luận đầu đọc weights rất chậm (prefill 6.8 token/s) → đọc tuần tự weights vào page cache trước; GPU cũ (T4) phải JIT-compile kernel CUDA ở lượt đầu → chạy thử một ảnh nhỏ trước khi mở cổng và lưu `CUDA_CACHE_PATH` trên volume (cold start lần sau 162 s → 29 s).
+14. **`keep_alive` của Ollama:** chuỗi `"-1"` bị từ chối (HTTP 400); dùng số hoặc chuỗi có đơn vị (`"-1m"`).
+15. **Bộ ảnh tổng hợp chỉ là smoke test.** Ground truth chính xác nhưng render sạch dễ hơn ảnh thật — không báo cáo 95.7% như chất lượng thật.
 
 ## Liên kết
 
