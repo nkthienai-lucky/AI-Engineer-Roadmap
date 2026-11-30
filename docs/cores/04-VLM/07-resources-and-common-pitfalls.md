@@ -88,7 +88,10 @@ Những lỗi dưới đây chỉ lộ ra khi chạy thật trên GPU và deploy
 12. **Chạy hai model song song trên một GPU chậm hơn tuần tự** (decode 182 → 34 token/s) — tranh băng thông bộ nhớ.
 13. **Cold start trên cloud có hai bẫy ẩn:** filesystem tải lười làm lượt suy luận đầu đọc weights rất chậm (prefill 6.8 token/s) → đọc tuần tự weights vào page cache trước; GPU cũ (T4) phải JIT-compile kernel CUDA ở lượt đầu → chạy thử một ảnh nhỏ trước khi mở cổng và lưu `CUDA_CACHE_PATH` trên volume (cold start lần sau 162 s → 29 s).
 14. **`keep_alive` của Ollama:** chuỗi `"-1"` bị từ chối (HTTP 400); dùng số hoặc chuỗi có đơn vị (`"-1m"`).
-15. **Bộ ảnh tổng hợp chỉ là smoke test.** Ground truth chính xác nhưng render sạch dễ hơn ảnh thật — không báo cáo 95.7% như chất lượng thật.
+15. **Model API khác nhau ở chi tiết, nên để chúng thành cấu hình.** Cùng chuẩn OpenAI nhưng host khác nhau ở `max_tokens` vs `max_completion_tokens`, có nhận `temperature` / `reasoning_effort` hay không, mức hỗ trợ `json_schema`. Thăm dò endpoint trước (`/models` + một request nhỏ cho từng tham số) rồi mới chạy eval; trên host đã thử, `reasoning_effort` được nhận nhưng không có tác dụng.
+16. **Model "ngoan" hơn làm lộ mâu thuẫn trong spec.** Prompt nói "không in thì null" nhưng schema bắt buộc `currency`; gemma4 tự suy ra VND, model API làm đúng chữ nên trả null → tụt 5 điểm. Sửa ở prompt (quy tắc rõ ràng), không sửa ở ground truth, và chạy lại cả model cũ để chắc không làm nó kém đi.
+17. **Gửi ảnh lên API là quyết định bảo mật, không phải chi tiết kỹ thuật:** chặn ở gateway theo `privacy_mode` trước khi có byte nào rời máy, key chỉ nằm trong env/secret, lỗi trả về không được chứa key (có test), và đổi key nếu nó từng bị dán vào chat.
+18. **Bộ ảnh tổng hợp chỉ là smoke test.** Ground truth chính xác nhưng render sạch dễ hơn ảnh thật — không báo cáo 95.7% như chất lượng thật.
 
 ## Liên kết
 

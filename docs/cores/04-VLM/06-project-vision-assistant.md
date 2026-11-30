@@ -38,7 +38,7 @@
 ## Tiêu chí hoàn thành (DoD — giữ nguyên từ nguồn)
 
 - [ ] App chạy được với ảnh thật, latency chấp nhận được (**< 15s/ảnh với CPU**) — ⏳ app chạy thật local + API + demo; latency **GPU** p50 8.3 s / p95 11.0 s (RTX 5060). **Chưa** đo trên CPU và **chưa** có bộ ảnh chứng từ thật có nhãn (20 ảnh hiện tại là tổng hợp)
-- [x] Bảng so sánh 2 model có **ví dụ đúng/sai cụ thể** — ✅ gemma4:e4b vs glm-ocr vs qwen3.5:9b trên 20 ảnh, kèm ví dụ đúng/sai (bảng bên dưới)
+- [x] Bảng so sánh 2 model có **ví dụ đúng/sai cụ thể** — ✅ gemma4:e4b (local) vs gpt-5.6-luna (model API) vs glm-ocr vs qwen3.5:9b trên 20 ảnh, kèm ví dụ đúng/sai (bảng bên dưới)
 - [x] Trả lời được: **"VLM hoạt động khác gì so với LLM + OCR?"** — ✅ có số đo: VLM đọc thẳng ảnh 95.7% vs OCR → LLM 81.4%
 - [x] **Demo URL hoạt động** — ✅ https://vision-assistant-demo.khackho01125.workers.dev (2026-11-30, kiểm tra bằng Chromium profile mới, desktop + mobile)
 
@@ -108,7 +108,19 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 | Lượt đầu sau khi sẵn sàng | 19–25 s (trước: ~110 s) |
 | GPU nóng: biên lai / hoá đơn, verify | 3.3–4.7 s / 8.1–11.7 s (trước: 4–6 s / 15–19 s) |
 
-**Còn mở:** bộ ảnh chứng từ thật có nhãn; đo CPU; luồng upload riêng tư qua R2 + Queue (chưa có consumer, R2 chưa bật); proxy Modal đôi khi giữ request 24–145 s.
+**Chạy qua model API (OpenAI-compatible):** cùng gateway, đặt `VLM_PROVIDER=openai` + `VLM_API_BASE_URL` / `VLM_API_KEY` / `VLM_MODEL`. Một adapter dùng cho mọi host `/chat/completions` (OpenAI, Gemini, OpenRouter, vLLM, Ollama `/v1`); khác biệt giữa host (kiểu ép JSON, tên trường token, temperature, `reasoning_effort`, retry) là cấu hình. Ảnh chỉ rời máy khi request đã đồng ý (`cloud_assisted`); `local_strict` bị `403 policy_denied`.
+
+| Cấu hình (prompt `extract-v3`, 20 ảnh) | Trường đúng | p50 | p95 | Cờ |
+|---|:---:|:---:|:---:|:---:|
+| **gpt-5.6-luna qua API, không verify** | **100%** | 9.2 s | 13.2 s | 0 |
+| gpt-5.6-luna qua API, verify OCR local | 100% | 12.3 s | 22.8 s | 0 |
+| gemma4:e4b local, verify adaptive | 96.4% | 8.2 s | 26.1 s | 0 |
+| gemma4:e4b local, một lượt có suy luận | 95.7% | 10.8 s | 15.9 s | 1 |
+
+- **Đúng:** model API đọc đúng mọi tên có dấu (CER 0), nơi gemma4 sai một dấu ở 5–6 tên.
+- **Sai (đã sửa ở prompt):** với `extract-v2`, model API trả `currency: null` cho 6/8 biên lai không in đơn vị tiền tệ, vì làm đúng quy tắc "không in thì null" trong khi schema bắt buộc trường này → 95%. `extract-v3` thêm "chứng từ Việt Nam không in đơn vị là VND".
+
+**Còn mở:** bộ ảnh chứng từ thật có nhãn (cả model API cũng mới chỉ đo trên ảnh tổng hợp); đo CPU; luồng upload riêng tư qua R2 + Queue (chưa có consumer, R2 chưa bật); proxy Modal đôi khi giữ request 24–145 s.
 
 ## Liên kết
 

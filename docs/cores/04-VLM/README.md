@@ -56,7 +56,7 @@
 
 **Tiêu chí hoàn thành (DoD):**
 - [ ] App chạy được với ảnh thật, latency chấp nhận được (< 15s/ảnh với CPU) *(⏳ GPU p50 8.3 s; chưa đo CPU, chưa có ảnh thật có nhãn)*
-- [x] Bảng so sánh 2 model có ví dụ đúng/sai cụ thể *(gemma4 95.7% vs glm-ocr 45% vs OCR→LLM 81.4%)*
+- [x] Bảng so sánh 2 model có ví dụ đúng/sai cụ thể *(gpt-5.6-luna qua API 100% vs gemma4 local 95.7–96.4% vs OCR→LLM 81.4% vs glm-ocr 45%)*
 - [x] Trả lời được: "VLM hoạt động khác gì so với LLM + OCR?"
 - [x] Demo URL hoạt động *(https://vision-assistant-demo.khackho01125.workers.dev — xem `06-project-vision-assistant.md`)*
 
