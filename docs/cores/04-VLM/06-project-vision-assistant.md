@@ -37,10 +37,10 @@
 
 ## Tiêu chí hoàn thành (DoD — giữ nguyên từ nguồn)
 
-- [ ] App chạy được với ảnh thật, latency chấp nhận được (**< 15s/ảnh với CPU**)
-- [ ] Bảng so sánh 2 model có **ví dụ đúng/sai cụ thể**
-- [ ] Trả lời được: **"VLM hoạt động khác gì so với LLM + OCR?"**
-- [ ] **Demo URL hoạt động**
+- [ ] App chạy được với ảnh thật, latency chấp nhận được (**< 15s/ảnh với CPU**) — ⏳ app chạy thật local + API + demo; latency **GPU** p50 8.3 s / p95 11.0 s (RTX 5060). **Chưa** đo trên CPU và **chưa** có bộ ảnh chứng từ thật có nhãn (20 ảnh hiện tại là tổng hợp)
+- [x] Bảng so sánh 2 model có **ví dụ đúng/sai cụ thể** — ✅ gemma4:e4b vs glm-ocr vs qwen3.5:9b trên 20 ảnh, kèm ví dụ đúng/sai (bảng bên dưới)
+- [x] Trả lời được: **"VLM hoạt động khác gì so với LLM + OCR?"** — ✅ có số đo: VLM đọc thẳng ảnh 95.7% vs OCR → LLM 81.4%
+- [x] **Demo URL hoạt động** — ✅ https://vision-assistant-demo.khackho01125.workers.dev (2026-11-30, kiểm tra bằng Chromium profile mới, desktop + mobile)
 
 ### Chuẩn bị sẵn câu trả lời cho DoD thứ 3
 
@@ -70,14 +70,43 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 
 ## Checklist nghiệm thu
 
-- [ ] `app.py` chạy local bằng ảnh thật, không lỗi (test 3 ảnh: dễ, chữ nhỏ, nhiều đối tượng)
-- [ ] Latency đo được và **< 15s/ảnh trên CPU** (ghi số liệu thật vào README)
-- [ ] UI Gradio có upload ảnh + hiển thị kết quả (kèm thời gian xử lý)
-- [ ] Bảng so sánh SmolVLM2 vs Qwen2.5-VL trên **20 ảnh**, có cột đúng/sai/một phần + ví dụ cụ thể
-- [ ] Ghi lại 1–2 case model sai (đếm, chữ nhỏ…) — chứng minh biết giới hạn (file 03)
-- [ ] Viết được đoạn trả lời "VLM khác gì LLM + OCR?" (có thể để trong README)
-- [ ] Deploy thành công (Oracle VPS hoặc Render), **demo URL hoạt động** khi mở ở trình duyệt lạ
-- [ ] README mô tả: cách cài, cách chạy, model dùng, bảng so sánh, giới hạn đã biết
+- [x] App chạy local, không lỗi (test 3 ảnh: dễ, chữ nhỏ, chụp nghiêng) — ✅ `scripts/smoke_local.sh` 3/3 pass; ảnh là **tổng hợp**, chưa phải ảnh thật
+- [ ] Latency đo được và **< 15s/ảnh trên CPU** — ⏳ đo trên GPU (p50 8.3 s); CPU chưa đo
+- [x] UI có upload ảnh + hiển thị kết quả (kèm thời gian xử lý) — ✅ React + Vite thay cho Gradio (đã test bằng trình duyệt thật, desktop + mobile)
+- [x] Bảng so sánh model trên **20 ảnh**, có ví dụ đúng/sai cụ thể — ✅ đổi cặp model: gemma4:e4b / glm-ocr / qwen3.5:9b thay cho SmolVLM2 / Qwen2.5-VL (lý do bên dưới)
+- [x] Ghi lại 1–2 case model sai — ✅ 6 lỗi sai dấu trong tên; invoice-11 cộng tiền lệch bị luật nghiệp vụ bắt
+- [x] Viết được đoạn trả lời "VLM khác gì LLM + OCR?" — ✅ trong README của `vision-assistant`, kèm số đo
+- [x] Deploy thành công, **demo URL hoạt động** khi mở ở trình duyệt lạ — ✅ Cloudflare Worker + Modal GPU (không dùng Oracle/Render, lý do bên dưới)
+- [x] README mô tả: cách cài, cách chạy, model dùng, bảng so sánh, giới hạn đã biết — ✅
+
+## Triển khai Stage 4 trong repo `vision-assistant` (lựa chọn B)
+
+- Repo độc lập tại `AI-Engineer-LLM/vision-assistant`: gateway **Rust + Axum** (preprocess → VLM → validator schema + luật nghiệp vụ → tuỳ chọn đối chiếu OCR), UI React, Cloudflare Worker, eval Python.
+- **Pipeline v2:** `gemma4:e4b` đọc thẳng ảnh đã chuẩn hoá (cạnh dài 2048 px) → JSON theo grammar ép đủ khoá → validator. `verify=true` chạy thêm `glm-ocr` để đối chiếu tổng tiền / MST / ngày / tên / tiền tệ, chỉ gắn cờ khi **mâu thuẫn**.
+- **Lệch so với spec gốc (có chủ đích):** dùng GPU RTX 5060 8 GB thay vì CPU; Ollama thay cho `transformers`; React thay cho Gradio; cặp model gemma4 / glm-ocr / qwen3.5 thay cho SmolVLM2 / Qwen2.5-VL vì cần đọc tiếng Việt có dấu; deploy Cloudflare Worker + Modal GPU vì VLM 6.6 GB không chạy nổi trên Render free và cần demo chạy cả khi máy nhà tắt.
+
+**Kết quả đo** (20 ảnh tổng hợp, RTX 5060, Ollama 0.40.14, 2026-11-30) — *smoke evidence cho pipeline, không phải chất lượng trên chứng từ thật*:
+
+| Cấu hình | Trường đúng | p50 | p95 | VRAM |
+|---|:---:|:---:|:---:|:---:|
+| **gemma4:e4b đọc ảnh (mặc định)** | **95.7%** | **8.3 s** | **11.0 s** | 5.2 GB |
+| gemma4 + verify glm-ocr | 95.7% | 20.9 s | 24.2 s | 5.2 GB |
+| glm-ocr text → gemma4 (pipeline cũ) | 81.4% | 19.7 s (TB) | — | 5.2 GB |
+| glm-ocr tự trích JSON | 45% | 2.9 s | 3.2 s | 2.9 GB |
+| qwen3.5:9b | — | ~100 s/ảnh | — | 6.7 GB |
+
+- Theo nhóm ảnh: clean 96.4%, chụp nghiêng 96.4%, chữ nhỏ/bảng 96.4%, biên lai mẫu 92.9%; CER 0.003, lỗi dấu 0.0105.
+- **Đúng:** invoice-10 (xoay 3–7°, méo phối cảnh, mờ) đủ 7 trường. **Sai:** 6/140 trường, tất cả là `supplier_name` sai một dấu ("Hưng" → "HUNG", "Vân" → "VĂN"). `verify` gắn cờ 1/20 (invoice-11, lỗi thật), 0 cờ sai, nhưng không bắt được lỗi dấu.
+
+**Demo công khai** (Worker phục vụ UI + `/v1/demo/*`, chỉ ảnh mẫu tổng hợp; container Modal chạy đúng gateway Rust + Ollama; giới hạn 1 GPU, tự tắt sau 2 phút rảnh, 6 lượt/phút/IP, 300 lượt/ngày):
+
+| Trường hợp | Thời gian chờ |
+|---|:---:|
+| Container lạnh → `/health` | 18 s |
+| Lượt đầu (nạp weights) | ~110 s |
+| GPU nóng: biên lai / hoá đơn nghiêng / hoá đơn + verify | 4–6 s / 10–12 s / 15–19 s |
+
+**Còn mở:** bộ ảnh chứng từ thật có nhãn; đo CPU; luồng upload riêng tư qua R2 + Queue (chưa có consumer, R2 chưa bật); proxy Modal đôi khi giữ request 24–145 s.
 
 ## Liên kết
 

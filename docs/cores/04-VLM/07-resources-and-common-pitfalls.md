@@ -70,6 +70,20 @@ Với model hỗ trợ **dynamic resolution** (Qwen2.5-VL), vẫn nên resize h�
 
 **Ma trận nhanh:** đếm → detector; chữ nhỏ/số liệu → OCR + validate; câu hỏi mở về ảnh → VLM; nghiệp vụ bắt buộc đúng 100% → không dùng VLM một mình.
 
+## Bài học từ project `vision-assistant` (2026-11-30)
+
+Những lỗi dưới đây chỉ lộ ra khi chạy thật trên GPU và deploy, không lộ ra trong unit test:
+
+1. **Model "suy nghĩ" ăn hết `max_tokens` → JSON bị cắt.** gemma4/qwen3.5 tiêu 1.000–3.500 token cho phần thinking. Với `max_tokens` 256–1024 output bị cắt giữa chừng. Cách làm: đặt ngân sách đủ lớn (5120) và **kiểm tra `done_reason == "length"`** để trả lỗi rõ (`output_truncated`) thay vì "JSON không hợp lệ".
+2. **Grammar JSON phải ép đủ khoá.** Chỉ đưa schema lỏng thì model tự đặt khoá lạ (`invoice_no_`). Cách làm: mọi khoá đều `required` (cho phép `null`) + `additionalProperties: false`.
+3. **Đo VRAM bằng `nvidia-smi`, không tin `size_vram` của Ollama** (báo 373 MB cho model 5 GB). Preflight chỉ được giải phóng model **của chính mình** — GPU dùng chung với tiến trình khác.
+4. **OCR làm bước "đối chiếu" phải chỉ gắn cờ khi mâu thuẫn.** glm-ocr sai dấu tiếng Việt nhiều hơn VLM; so khớp chặt khiến mọi ảnh bị gắn cờ. So tên ở mức bỏ dấu, chỉ cờ tiền tệ khi OCR thấy tiền tệ **khác**.
+5. **OCR → LLM không phải lúc nào cũng tốt hơn VLM một mình:** đo được 81.4% so với 95.7%, chậm gấp đôi. Lỗi OCR đi thẳng vào LLM và bố cục mất trước khi LLM nhìn thấy.
+6. **Thời gian chờ phải tách theo từng bước.** OCR (120 s) và VLM (420 s) có timeout riêng và mã lỗi ổn định (`ocr_timeout`, `vlm_timeout`…); proxy dev phải chờ lâu hơn gateway, nếu không UI báo lỗi chung chung trong khi gateway vẫn đang chạy.
+7. **Deploy cloud GPU:** loại GPU rẻ có thể hết chỗ (L4 trên Modal treo vô hạn) → khai báo danh sách dự phòng (L4 → A10G → T4). Bake weights vào image, mở cổng trước rồi nạp model ở luồng nền: `/health` lên sau ~18 s, lượt đầu chờ nạp weights ~110 s. Proxy web của Modal cắt ở 150 s, nên client phải theo redirect hoặc có timeout riêng.
+8. **Demo công khai chỉ nhận id ảnh mẫu**, không nhận bytes: server tự đọc ảnh từ static assets, token GPU chỉ nằm ở Worker, có giới hạn theo IP + trần theo ngày để chặn chi phí.
+9. **Bộ ảnh tổng hợp chỉ là smoke test.** Ground truth chính xác nhưng render sạch dễ hơn ảnh thật — không báo cáo 95.7% như chất lượng thật.
+
 ## Liên kết
 
 - [03 — Kiến trúc VLM](03-vlm-architecture.md) — lý thuyết đằng sau lỗi số 3
