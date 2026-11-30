@@ -57,11 +57,11 @@
 4. UI web (Gradio/Streamlit): upload PDF → hỏi → trả lời kèm nguồn (trang X, đoạn Y)
 
 **Tiêu chí hoàn thành (DoD):**
-- [ ] Pipeline tay chạy được end-to-end (không framework)
-- [ ] Trả lời có trích dẫn nguồn, click ra được đoạn gốc
-- [ ] Bảng eval Ragas: faithfulness > 0.8, context recall > 0.7
-- [ ] Có bảng so sánh "naive vs +rerank vs +hybrid" bằng số liệu
-- [ ] Deploy: **Render free** nếu app nhẹ (không cần DB server trên cloud) hoặc **Oracle VPS** nếu cần pgvector chạy 24/7 *(HF Spaces đã hết free cho Gradio từ 2026)*
+- [x] Pipeline tay chạy được end-to-end (không framework)
+- [x] Trả lời có trích dẫn nguồn, click ra được đoạn gốc
+- [x] Bảng eval Ragas: faithfulness > 0.8, context recall > 0.7 *(v2a held-out 0.938 / 0.889; xem caveat trong `07-project-docs-qa.md`)*
+- [x] Có bảng so sánh "naive vs +rerank vs +hybrid" bằng số liệu
+- [x] Deploy *(VPS Docker Compose, HTTPS sau đăng nhập)*: **Render free** nếu app nhẹ (không cần DB server trên cloud) hoặc **Oracle VPS** nếu cần pgvector chạy 24/7 *(HF Spaces đã hết free cho Gradio từ 2026)*
 
 ---
 

@@ -62,23 +62,23 @@ Luồng người dùng: **upload PDF → hỏi → trả lời kèm nguồn (tra
 
 ## Tiêu chí hoàn thành (DoD)
 
-- [ ] Pipeline tay chạy được end-to-end (không framework)
-- [ ] Trả lời có trích dẫn nguồn, click ra được đoạn gốc
-- [ ] Bảng eval Ragas: faithfulness > 0.8, context recall > 0.7
-- [ ] Có bảng so sánh "naive vs +rerank vs +hybrid" bằng số liệu
-- [ ] Deploy: **Render free** (app nhẹ) hoặc **Oracle VPS** (cần DB server 24/7) — HF Spaces đã hết free cho Gradio từ 2026
+- [x] Pipeline tay chạy được end-to-end (không framework) — ✅ test của `docs-qa` cấm import LangChain/LlamaIndex; chạy thật 2026-11-30
+- [x] Trả lời có trích dẫn nguồn, click ra được đoạn gốc — ✅ UI có bộ chọn nguồn + đoạn trích; trích dẫn hiện tên file
+- [x] Bảng eval Ragas: faithfulness > 0.8, context recall > 0.7 — ✅ `v2a` held-out 0.938 / 0.889 (caveat: n=18, 1 judge, số đo trước các thay đổi pipeline mới)
+- [x] Có bảng so sánh "naive vs +rerank vs +hybrid" bằng số liệu — ✅ 4 cấu hình trong bảng bên dưới
+- [x] Deploy: **Render free** (app nhẹ) hoặc **Oracle VPS** (cần DB server 24/7) — HF Spaces đã hết free cho Gradio từ 2026 — ✅ VPS Docker Compose, UI qua HTTPS sau đăng nhập; image `docsqa-vps:920796e` (2026-11-30)
 
 ## Checklist nghiệm thu
 
-- [ ] **V1:** nạp được PDF → chat trả lời đúng, có citation trang/đoạn; mã **không** import LangChain/LlamaIndex
-- [ ] **V1:** chunk metadata (`doc_id`, `page`) lưu đầy đủ, filter theo tài liệu hoạt động
-- [ ] **V2:** reranker chạy trên top-50 → top-5; kết quả khác (tốt hơn) V1 trên eval set
-- [ ] **V2:** hybrid BM25 + vector + RRF hoạt động; câu hỏi có mã sản phẩm/từ hiếm tìm được
-- [ ] **V3:** eval dataset 30+ câu có ground truth, đa dạng kiểu câu
-- [ ] **V3:** chạy Ragas in đủ 4 metric; bảng so sánh naive vs +rerank vs +hybrid có số liệu thật
-- [ ] **V3:** đạt DoD faithfulness > 0.8 và context recall > 0.7
-- [ ] **UI:** upload → hỏi → trả lời kèm nguồn, click ra được đoạn gốc
-- [ ] **Deploy:** app chạy trên Render free hoặc Oracle VPS, người khác truy cập được
+- [x] **V1:** nạp được PDF → chat trả lời đúng, có citation trang/đoạn; mã **không** import LangChain/LlamaIndex — ✅ sách 265 trang → 1.464 chunk; CV → trả lời đúng, trích dẫn trang
+- [x] **V1:** chunk metadata (`doc_id`, `page`) lưu đầy đủ, filter theo tài liệu hoạt động — ✅ `doc_ids` filter được kiểm tra ở API/UI và có test
+- [x] **V2:** reranker chạy trên top-50 → top-5; kết quả khác (tốt hơn) V1 trên eval set — ✅ số liệu khác và tốt hơn ở recall/relevancy/false-refusal; **chưa có ý nghĩa thống kê** (mọi so sánh cặp `no_detectable_difference`)
+- [ ] **V2:** hybrid BM25 + vector + RRF hoạt động; câu hỏi có mã sản phẩm/từ hiếm tìm được — ⏳ hybrid (`v2b`) chạy được, nhưng held-out chỉ có 1 câu `rare_keyword` nên chưa đủ bằng chứng cho phần "từ hiếm"
+- [x] **V3:** eval dataset 30+ câu có ground truth, đa dạng kiểu câu — ✅ 44 câu (24 dev / 20 held-out, có câu ngoài phạm vi)
+- [x] **V3:** chạy Ragas in đủ 4 metric; bảng so sánh naive vs +rerank vs +hybrid có số liệu thật — ✅ (caveat: `answer_relevancy` có 6–7/18 giá trị NaN)
+- [x] **V3:** đạt DoD faithfulness > 0.8 và context recall > 0.7 — ✅ chỉ `v2a` đạt cả hai theo cận dưới khoảng tin cậy
+- [x] **UI:** upload → hỏi → trả lời kèm nguồn, click ra được đoạn gốc — ✅ kiểm tra qua UI/API thật 2026-11-30
+- [x] **Deploy:** app chạy trên Render free hoặc Oracle VPS, người khác truy cập được — ✅ VPS, truy cập qua HTTPS **sau đăng nhập** (chưa phải dịch vụ công khai multi-tenant)
 
 ## Triển khai Stage 3 trong repo `docs-qa`
 
@@ -98,7 +98,7 @@ Luồng người dùng: **upload PDF → hỏi → trả lời kèm nguồn (tra
 
 ### Cập nhật 2026-11-30 (sau đợt rà soát chất lượng)
 
-- Mặc định `NUM_CTX` của `docs-qa` nâng từ 4096 lên **8192**: với 4096, ngân sách prompt chỉ còn 840 nên năm chunk 512 từ bị `PromptBudgetError`. Công thức ngân sách vẫn trừ chỗ cho context hai lần (đã ghi trong *Known limitations* của README).
+- Mặc định `NUM_CTX` của `docs-qa` nâng từ 4096 lên **8192**: với 4096, ngân sách prompt chỉ còn 840 nên năm chunk 512 từ bị `PromptBudgetError`. Công thức ngân sách đã được sửa sau đó (PR #2): ngân sách = `NUM_CTX − GENERATOR_NUM_PREDICT`, pipeline ước lượng token của cả prompt, không còn đếm context hai lần.
 - Bảng kết quả ở trên chạy với `generation_k=1` và **trước** các thay đổi pipeline: prompt thêm quy tắc trích dẫn, trích dẫn ngoài khoảng → từ chối, thử lại với chunk top-1, và nhận diện câu từ chối kèm dấu `[N]`. Các thay đổi này chưa được đánh giá lại, nên số liệu là "đo gần nhất đã ghi", chưa phải số của code hiện tại.
 - Reranker trên GPU (`RERANKER_DEVICE=cuda`) chạy được trên RTX 5060 nhưng cùng Ollama `qwen3.5:9b` chiếm 7.8/8.1 GiB VRAM, gần như hết chỗ; giữ `cpu` làm mặc định.
 - Embedding gọi cloud được chia batch 64 (trước đây gửi cả tài liệu một request); `/ready` và `/health` không còn bị `/config` chặn; lỗi timeout parse PDF hiển thị đúng; UI hiện tên file thay vì mã băm trong trích dẫn.

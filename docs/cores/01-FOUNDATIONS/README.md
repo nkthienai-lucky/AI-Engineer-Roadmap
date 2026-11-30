@@ -68,7 +68,7 @@
 - [x] `python chat.py` chạy được, stream mượt — ✅ chạy lại 2026-11-30 với Ollama `qwen3.5:9b`, có nhớ ngữ cảnh giữa các lượt
 - [x] Đổi model/backend không phải sửa code logic — ✅ đã chạy Ollama, xkiro và Vilao chỉ bằng đổi env var
 - [x] Demo URL hoạt động, gửi được cho bạn bè xem — ✅ https://chatbot-cli.onrender.com (kiểm tra 2026-11-30; backend LLM do `LLM_*` trên Render quyết định, có thể đổi mà không deploy lại code)
-- [ ] README có ảnh screenshot + hướng dẫn chạy
+- [x] README có ảnh screenshot + hướng dẫn chạy — ✅ `chatbot-cli/README.md` + `assets/demo.png` (2026-11-30)
 
 ---
 
