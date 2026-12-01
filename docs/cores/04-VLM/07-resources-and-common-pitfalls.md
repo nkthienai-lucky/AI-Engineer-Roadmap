@@ -104,6 +104,10 @@ Những lỗi dưới đây chỉ lộ ra khi chạy thật trên GPU và deploy
 28. **Đừng giữ bí mật trong thư mục tạm.** File key trong scratch bị xoá giữa phiên; khi cần key thì hỏi lại người dùng, đừng dựa vào bản sao. Key đã dán vào chat thì đổi.
 29. **Shell: tránh các bẫy nhỏ tốn thời gian.** `pkill -f` có thể khớp chính dòng lệnh shell của bạn (thoát 144), dùng `pgrep -x` hoặc PID; base64 lớn truyền làm tham số `curl` gây "Argument list too long", hãy đưa qua stdin.
 30. **Cho một lượt review đối kháng chạy trước khi deploy.** Một reviewer riêng (model mạnh, chỉ đọc) tìm ra 12 vấn đề trong tính năng đọc cả PDF mà test tự viết không bắt được: kho job đầy chặn mọi người 30 phút, job dài chiếm GPU của request tương tác, trạng thái UI kẹt khi đổi chế độ, guard SSRF thiếu vài dải IPv6 và quên proxy từ môi trường. Chia việc song song (viết docs, rà chữ cũ, review code) và để người điều phối tự kiểm lại từng phát hiện với code trước khi sửa.
+31. **Đo mọi giới hạn bằng burst thật.** Binding Rate Limiting của Cloudflare không chặn trong phép đo (12 request song song tới endpoint giới hạn 6/phút, không cái nào bị 429); giới hạn đã nằm trong cấu hình nhiều ngày mà không ai biết nó vô tác dụng. Thay bằng bộ đếm D1 theo IP-theo-phút rồi đo lại: 12 burst -> 6 qua, 6 bị 429.
+32. **Nhường tài nguyên dùng chung phải có tín hiệu, không phải khe thời gian.** Job dài nghỉ 400 ms giữa các trang không giúp request tương tác (vẫn bị từ chối). Cờ "có người đang chờ" + chờ có hạn mới đủ; kiểm bằng phép đo có request cạnh tranh.
+33. **Khảo sát engine OCR trước khi tối ưu.** Trên 20 ảnh tổng hợp: rapidocr đọc số tốt (2.7 s CPU) nhưng làm rụng dấu tiếng Việt; easyocr giữ dấu (19/20) nhưng chậm gấp ~4 và sai ngày/tổng; không cái nào thay được glm-ocr cho tên có dấu. Nếu chữ có dấu là yêu cầu cứng, đo cả "có dấu" lẫn "bỏ dấu" để thấy sự khác nhau.
+34. **Lỗi im lặng đã biết thì thêm tín hiệu rẻ.** Cảnh báo khi tên model đọc và OCR chỉ khác nhau ở dấu bắt được lỗi "BÃY" mà trước đó không cờ nào bắt; chọn cảnh báo nhẹ vì OCR cũng sai dấu.
 
 ## Liên kết
 
