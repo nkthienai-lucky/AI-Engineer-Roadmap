@@ -120,7 +120,7 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 - **Đúng:** model API đọc đúng mọi tên có dấu (CER 0), nơi gemma4 sai một dấu ở 5–6 tên.
 - **Sai (đã sửa ở prompt):** với `extract-v2`, model API trả `currency: null` cho 6/8 biên lai không in đơn vị tiền tệ, vì làm đúng quy tắc "không in thì null" trong khi schema bắt buộc trường này → 95%. `extract-v3` thêm "chứng từ Việt Nam không in đơn vị là VND".
 
-**Upload + chọn model ở demo (2026-12-01):** gateway nhận `options.remote` (endpoint, key, model OpenAI-compatible cho một request) khi bật `GATEWAY_ALLOW_REMOTE_MODEL`, có guard SSRF (https:443, địa chỉ công khai, kiểm cả DNS, không redirect); PDF render từng trang bằng PyMuPDF; ảnh gửi base64. Test thật qua URL công khai, 6 ảnh mẫu × 3 model, có verify:
+**Upload + chọn model ở demo (2026-12-01):** gateway nhận `options.remote` (endpoint, key, model OpenAI-compatible cho một request) khi bật `GATEWAY_ALLOW_REMOTE_MODEL`, có guard SSRF (https:443, địa chỉ công khai, kiểm cả DNS, không redirect); PDF đọc theo từng trang (xem mục đọc toàn bộ tài liệu bên dưới); ảnh gửi base64. Test thật qua URL công khai, 6 ảnh mẫu × 3 model, có verify:
 
 | Model | Ảnh đúng hoàn toàn | Thời gian/lượt |
 |---|:---:|:---:|
@@ -130,7 +130,20 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 
 Tải lên (2 ảnh × 3 model) cho kết quả giống ảnh mẫu. Sai duy nhất: gemma4 viết sai một dấu tên cửa hàng ở `receipt-06` và không bị gắn cờ. Gọi API thẳng lúc GPU nguội trả `gateway_error` sau ~128 s và các lượt sau báo GPU bận; UI tránh được vì đánh thức GPU trước.
 
-**Còn mở:** bộ ảnh chứng từ thật có nhãn (cả model API cũng mới chỉ đo trên ảnh tổng hợp); đo CPU; luồng upload riêng tư qua R2 + Queue (chưa có consumer, R2 chưa bật); proxy Modal đôi khi giữ request 24–145 s.
+**Đọc toàn bộ PDF ("Đọc toàn bộ chữ", 2026-12-01):** mỗi trang PDF được kiểm tra **lớp chữ có sẵn trước**; chỉ trang scan mới được render và đưa cho glm-ocr, từng trang một (render trang kế tiếp trong lúc OCR trang hiện tại). Gateway chạy việc dưới dạng job (tạo, hỏi tiến độ, lấy kết quả, xoá); job nằm trong bộ nhớ, giữ 30 phút, tối đa 2 job chạy cùng lúc. Demo giới hạn 30 trang scan/job và 8 MB; trang scan tính vào trần theo ngày. Số đo thật qua URL công khai:
+
+| Tài liệu | Kết quả |
+|---|---|
+| PDF scan 20 trang (dựng từ 20 ảnh eval, 2.9 MB, trang nào cũng cần OCR) | 61 s ở gateway, **3.1 s/trang**, 71 s tổng; 0 trang lỗi |
+| PDF 40 trang có lớp chữ | 5.3 s, 0 lần OCR |
+| PDF 6 trang trộn (2 trang scan) | 12.9 s lần đầu (model nguội), 5.5 s khi nóng (~2.8 s/trang OCR) |
+| Yêu cầu 31 trang scan | bị từ chối `too_many_pages` (413) trước khi làm gì |
+
+So với ground truth trên PDF 20 trang: mã số thuế 14/14, tổng tiền 20/20, ngày 20/20, tên nhà cung cấp 17/20 (so bỏ dấu; sai ở invoice-02, invoice-08, receipt-07). Chọn khoảng trang (ví dụ 3-5) hoạt động; job id lạ trả `job_not_found`.
+
+**Test giao diện đầu-cuối** (Chromium headless, chạy trên URL công khai): 11/11 bước qua — tải trang, danh sách model, chạy ảnh mẫu bằng preset API (15–18 s), tab JSON, ô tải lên, tải ảnh jpg bằng Gemma (8–15 s), đọc 20 trang (34 s), tìm kiếm trong kết quả, mobile 390 px không cuộn ngang, dark mode; 0 lỗi console. Test chạy trong môi trường giả lập, chưa thử trên điện thoại thật.
+
+**Còn mở:** bộ ảnh chứng từ thật có nhãn (toàn bộ dữ liệu, cả PDF, đều tổng hợp; gemma4 vẫn sai dấu ở tên mà không gắn cờ); đo CPU; PDF có lớp chữ số thật (tiếng Việt có dấu, bảng) chưa thử — mới thử PDF ASCII tự dựng, và render PDF cục bộ chưa kiểm vì PyMuPDF chỉ có trong image Modal; OCR vẫn ~3 s/trang nên 200 trang scan mất hơn 10 phút và vượt trần demo (30 trang); job nằm trong bộ nhớ gateway nên mất khi container khởi động lại, và gateway chạy một việc GPU mỗi lần nên lượt tương tác báo `gpu_saturated` khi đang OCR tài liệu; luồng upload riêng tư qua R2 + Queue (chưa có consumer, R2 chưa bật); proxy Modal đôi khi giữ request 24–145 s.
 
 ## Liên kết
 
