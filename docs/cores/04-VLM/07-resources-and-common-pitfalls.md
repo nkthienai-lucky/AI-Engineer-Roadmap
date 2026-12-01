@@ -92,6 +92,9 @@ Những lỗi dưới đây chỉ lộ ra khi chạy thật trên GPU và deploy
 16. **Model "ngoan" hơn làm lộ mâu thuẫn trong spec.** Prompt nói "không in thì null" nhưng schema bắt buộc `currency`; gemma4 tự suy ra VND, model API làm đúng chữ nên trả null → tụt 5 điểm. Sửa ở prompt (quy tắc rõ ràng), không sửa ở ground truth, và chạy lại cả model cũ để chắc không làm nó kém đi.
 17. **Gửi ảnh lên API là quyết định bảo mật, không phải chi tiết kỹ thuật:** chặn ở gateway theo `privacy_mode` trước khi có byte nào rời máy, key chỉ nằm trong env/secret, lỗi trả về không được chứa key (có test), và đổi key nếu nó từng bị dán vào chat.
 18. **Bộ ảnh tổng hợp chỉ là smoke test.** Ground truth chính xác nhưng render sạch dễ hơn ảnh thật — không báo cáo 95.7% như chất lượng thật.
+19. **"Mang API của bạn" trên server công khai là SSRF cho tới khi chứng minh ngược lại.** Cho người lạ nhập URL thì server sẽ gọi tới địa chỉ họ chọn. Chặn từ gốc: chỉ https:443, không userinfo/query, từ chối tên nội bộ và mọi IP riêng/loopback/link-local/CGNAT/NAT64/6to4, kiểm cả IP literal lẫn từng địa chỉ DNS trả về (resolver tự viết), không theo redirect, và bật tính năng bằng cờ riêng. Key đi một chiều: không serialize ngược, `Debug` che, lỗi và log không chứa key (có test).
+20. **Số trong JSON là cách tệ để gửi byte.** Mảng số phình ~4 lần và tốn CPU ở edge; base64 nhỏ hơn và rẻ hơn. Nhận dạng định dạng tệp bằng byte đầu ở server, không tin MIME của client.
+21. **Thử bằng đường người dùng thật, không chỉ bằng test.** Gọi API thẳng lúc GPU nguội làm lộ lỗi mà UI (đã đánh thức GPU trước) không gặp; một lượt chạy dài còn làm các lượt sau báo "GPU bận". Ghi lại giới hạn thay vì tuyên bố "chạy ổn".
 
 ## Liên kết
 

@@ -100,7 +100,7 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 - Theo nhóm ảnh: clean 96.4%, chụp nghiêng 96.4%, chữ nhỏ/bảng 96.4%, biên lai mẫu 92.9%; CER 0.003, lỗi dấu 0.0105.
 - **Đúng:** invoice-10 (xoay 3–7°, méo phối cảnh, mờ) đủ 7 trường. **Sai:** 6/140 trường, tất cả là `supplier_name` sai một dấu ("Hưng" → "HUNG", "Vân" → "VĂN"). `verify` gắn cờ 1/20 (invoice-11, lỗi thật), 0 cờ sai, nhưng không bắt được lỗi dấu.
 
-**Demo công khai** (Worker phục vụ UI + `/v1/demo/*`, chỉ ảnh mẫu tổng hợp; container Modal chạy đúng gateway Rust + Ollama; giới hạn 1 GPU, tự tắt sau 2 phút rảnh, 6 lượt/phút/IP, 300 lượt/ngày):
+**Demo công khai** (Worker phục vụ UI + `/v1/demo/*`; chọn ảnh mẫu hoặc tải lên PNG/JPEG/WEBP/PDF ≤ 8 MB, chọn model GPU / preset API / API tự nhập; container Modal chạy đúng gateway Rust + Ollama; giới hạn 1 GPU, tự tắt sau 2 phút rảnh, 6 lượt/phút/IP, 300 lượt/ngày):
 
 | Trường hợp | Thời gian chờ |
 |---|:---:|
@@ -119,6 +119,16 @@ images/             # 20 ảnh test (ảnh thật, không dùng ảnh stock đã
 
 - **Đúng:** model API đọc đúng mọi tên có dấu (CER 0), nơi gemma4 sai một dấu ở 5–6 tên.
 - **Sai (đã sửa ở prompt):** với `extract-v2`, model API trả `currency: null` cho 6/8 biên lai không in đơn vị tiền tệ, vì làm đúng quy tắc "không in thì null" trong khi schema bắt buộc trường này → 95%. `extract-v3` thêm "chứng từ Việt Nam không in đơn vị là VND".
+
+**Upload + chọn model ở demo (2026-12-01):** gateway nhận `options.remote` (endpoint, key, model OpenAI-compatible cho một request) khi bật `GATEWAY_ALLOW_REMOTE_MODEL`, có guard SSRF (https:443, địa chỉ công khai, kiểm cả DNS, không redirect); PDF render từng trang bằng PyMuPDF; ảnh gửi base64. Test thật qua URL công khai, 6 ảnh mẫu × 3 model, có verify:
+
+| Model | Ảnh đúng hoàn toàn | Thời gian/lượt |
+|---|:---:|:---:|
+| Gemma 4 trên GPU Modal | 5/6 | 4–12 s |
+| Preset API (gpt-5.6-luna) | 6/6 | 5–19 s |
+| API tự nhập (cùng key, đường BYOK) | 6/6 | 5–19 s |
+
+Tải lên (2 ảnh × 3 model) cho kết quả giống ảnh mẫu. Sai duy nhất: gemma4 viết sai một dấu tên cửa hàng ở `receipt-06` và không bị gắn cờ. Gọi API thẳng lúc GPU nguội trả `gateway_error` sau ~128 s và các lượt sau báo GPU bận; UI tránh được vì đánh thức GPU trước.
 
 **Còn mở:** bộ ảnh chứng từ thật có nhãn (cả model API cũng mới chỉ đo trên ảnh tổng hợp); đo CPU; luồng upload riêng tư qua R2 + Queue (chưa có consumer, R2 chưa bật); proxy Modal đôi khi giữ request 24–145 s.
 
