@@ -50,6 +50,11 @@
 
 Chính là **sản phẩm cuối** trong [08-FINAL-PROJECT](../08-FINAL-PROJECT/README.md) — tổng hợp LLM + RAG + VLM + agent, deploy lên hạ tầng free hoàn toàn.
 
+- **Repo:** `knowledge-assistant` (local: `/home/ad1/Code/AI-Engineer-LLM/knowledge-assistant`, nhánh `feat/m1-foundation`).
+- **Stack:** Worker TypeScript trên Workers Free (đường truy vấn: Vectorize + D1 + Workers AI + LLM streaming) và các crate Rust (`ka-chunk`, `ka-pdf`, `ka-ingest`) cho trích xuất PDF, chia chunk và tạo artifact nạp corpus.
+- **Trạng thái M1:** code đã xong và test cục bộ; deploy staging, đo CPU thật và smoke test dev đang chờ chủ dự án duyệt (chưa deploy gì, chưa gọi dịch vụ thật).
+- **Corpus demo công khai:** 2 PDF tiếng Việt về tài nguyên giáo dục mở, giấy phép CC BY 4.0, có lớp text và đạt kiểm tra dấu (chi tiết trong `corpus/README.md` của repo); chưa nạp lên production (chỉ mở ở M3–M4 khi có Turnstile, quota và rate limit).
+
 ---
 
 ## ⚠️ Lỗi thường gặp
