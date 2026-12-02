@@ -52,7 +52,8 @@ Chính là **sản phẩm cuối** trong [08-FINAL-PROJECT](../08-FINAL-PROJECT/
 
 - **Repo:** `knowledge-assistant` (local: `/home/ad1/Code/AI-Engineer-LLM/knowledge-assistant`, nhánh `feat/m1-foundation`).
 - **Stack:** Worker TypeScript trên Workers Free (đường truy vấn: Vectorize + D1 + Workers AI + LLM streaming) và các crate Rust (`ka-chunk`, `ka-pdf`, `ka-ingest`) cho trích xuất PDF, chia chunk và tạo artifact nạp corpus.
-- **Trạng thái M1:** code đã xong và test cục bộ; Worker đã deploy lên staging (`knowledge-assistant-staging`, có token), đã nạp 253 chunk sách eval vào D1 và Vectorize staging. Còn chờ chủ dự án đặt secret LLM để chạy `/api/diag/llm`, đo CPU thật (trung vị < 10 ms) và smoke test dev.
+- **Trạng thái M1 (2026-12-02):** Worker staging chạy end-to-end; corpus eval 253 chunk (text nằm trong metadata Vectorize, đường hỏi đáp không còn gọi D1; rerank chỉ nhận 1500 ký tự đầu mỗi chunk). Dev smoke 24 câu: 24/24 hoàn tất, 16/18 câu in-scope trúng gold page, 5/6 out-of-scope abstain, median 3,2 s, max 6,6 s (một lần chạy, chưa phải eval M2). M1 CPU acceptance **chưa đạt**: median 11–13,5 ms (mục tiêu < 10 ms); 160 request tuần tự không có outcome `exceededCpu`, nhưng Cloudflare nói vượt liên tục sẽ bị cắt và chưa đo dưới tải song song. CPU phân bổ khoảng 1–2 ms mỗi subrequest. Ngân sách free tier (suy từ docs, chưa đo usage): Vectorize khoảng 960 câu/ngày là giới hạn chặt nhất. `knowledge-assistant/STATUS.md` là nguồn chi tiết và trạng thái mới nhất.
+- **Chẩn đoán:** `/api/ask` log wall-time từng pha (retrieval, LLM stream, finalize); đây không phải CPU profile. Repo `knowledge-assistant` chưa có remote GitHub, chưa push.
 - **Corpus demo công khai:** 2 PDF tiếng Việt về tài nguyên giáo dục mở, giấy phép CC BY 4.0, có lớp text và đạt kiểm tra dấu (chi tiết trong `corpus/README.md` của repo); chưa nạp lên production (chỉ mở ở M3–M4 khi có Turnstile, quota và rate limit).
 
 ---
