@@ -55,7 +55,7 @@ Song song suốt lộ trình: **deploy từng project lên web** (xem [07-DEPLOY
 
 - [ ] Tự code attention + transformer block chạy đúng (không nhìn tài liệu)
 - [ ] RAG pipeline tự viết (không framework) + Ragas score > 0.8 faithfulness
-- [ ] Deploy 1 sản phẩm GenAI lên domain riêng, có DB, model chạy trên server thật
+- [x] Deploy hệ thống LLM/AI Gateway chuẩn production lên cloud `$0/tháng` có CI/CD eval gate, LLMOps & distillation (**[`edge-llm-gateway`](https://github.com/nkthienai-lucky/edge-llm-gateway)**: M1–M7 hoàn tất `2026-12-06` — Cloudflare Workers + D1 + Vectorize + Modal `L4` `Qwen3.5-4B` BF16/DPO/FP8 + CF BYO-LoRA `Mistral-7B` + Langfuse v4 OTLP + Grafana Cloud)
 - [ ] Trả lời được câu hỏi phỏng vấn: "Tại sao RAG của bạn retrieval kém? Bạn đo bằng gì?"
 
 ## ⏱️ Nhịp độ đề xuất

@@ -72,6 +72,14 @@ Trước khi tuyên bố "xong", soát từng mục — thiếu mục nào thì 
 
 Chính là **sản phẩm cuối** mô tả trong [08-FINAL-PROJECT/01-goals-and-scope.md](../08-FINAL-PROJECT/01-goals-and-scope.md) — "GenAI Knowledge Assistant": upload tài liệu → hỏi đáp có trích dẫn + hiểu ảnh/hóa đơn, tổng hợp LLM + RAG + VLM + agent, deploy hạ tầng free hoàn toàn. Mọi thứ học từ tuần 15–18 (tool calling, agent loop, memory, guardrails, observability) đều **hội tụ về đây**. Nguyên tắc giữ nhịp: bám scope chặt (scope phình = không hoàn thành — xem spec gốc), mỗi tuần hoàn thành một mảnh có kiểm chứng (eval + trace), tuần 18 chỉ production hóa — **không thêm tính năng mới trong tuần cuối**.
 
+### Hệ thống Production mở rộng đã kiểm chứng (`edge-llm-gateway`, M1–M7 hoàn tất `2026-12-06`)
+
+- **Repository & URLs:** [nkthienai-lucky/edge-llm-gateway](https://github.com/nkthienai-lucky/edge-llm-gateway) · Production `https://edge-llm-gateway.khackho01125.workers.dev` · Staging `https://edge-llm-gateway-staging.khackho01125.workers.dev` · Grafana Dashboard `https://silverwalnut2083.grafana.net/d/edge-llm-gateway-llmops` (`15` panels + `6` alert rules `GW-01..GW-06`).
+- **Kiến trúc & Kết quả đo kiểm thực tế ($0/tháng):**
+  - **Edge Hot Path (Cloudflare Workers + D1 + Vectorize + Workers AI + React UI SPA):** Smart Router (`auto:fastest`/`smart`/`quota`/`distilled`, failover `401/402/403/408/429/5xx`), L1 Exact + L2 Vectorize Semantic Cache, Stateless MCP `POST /mcp`, Load test `40/40` `2xx` (`0` Error `1102`, `0` `exceededCpu`).
+  - **Distillation & Dual Student Serving (M6):** `372` SFT + `372` DPO (`0` leak `held_out.jsonl`), `Qwen/Qwen3.5-4B` BF16 LoRA SFT + DPO (`dpo_lr=2e-6`) trên Modal `L4` (`delta_F1=0.0114` BF16 vs FP8, GPU snapshot wake `15.88s`), `Mistral-7B-v0.2` BYO-LoRA (`6dbbf441-c2ac-476d-99e7-7ba0309bfaf7`), promote `mv-qwen35-4b-bf16-dpo-fp8-v1` lên **`active`** (`schema=0.9545`, `field_f1=0.863`, `tool=1.0`, `p95_ttft_ms=2338.82`).
+  - **CI/CD Eval Gate & Live LLMOps (M5 & M7):** GitHub Actions push CI/CD (`47669242616` `success`), Staging `64/64` `eval/dev.jsonl` (`--stream --delay-ms 2500 --max-retries 2`: `schema_pass_rate=1.0`, `field_f1=0.9419`, `tool_accuracy=1.0`, `abstention_accuracy=1.0`, `errors=0`, `p95_ttft_ms=2672.69`), plus live **Langfuse Cloud v4 OTLP** (`/api/public/otel/v1/traces` + `/api/public/scores`) và **Grafana Cloud** (Tempo, Loki scrubbed, Mimir `gw_ttft_ms_milliseconds`).
+
 ## Liên kết
 
 - [05 — Observability & Eval](05-observability-eval-production.md) — CI/CD dùng eval làm cổng chặn deploy
