@@ -33,7 +33,7 @@
 1. **Model local:** dùng `transformers` như ví dụ ở [04 — Thực hành & Prompt](04-vlm-practice-and-prompting.md). Ưu tiên `SmolVLM2-2.2B-Instruct` nếu chạy CPU; `Qwen2.5-VL-3B` nếu có GPU nhỏ. Quantize 4-bit (bitsandbytes/llama.cpp) nếu RAM hạn chế.
 2. **UI Gradio:** `gr.Image` + `gr.Textbox` (A) hoặc `gr.Image` + `gr.JSON`/`gr.Code` (B); thêm nút "Chạy", hiển thị thời gian xử lý (đo cho DoD latency).
 3. **So sánh 2 model:** chọn cặp (SmolVLM2-2.2B + Qwen2.5-VL-3B), chạy cùng 20 ảnh test (5 ảnh dễ / 10 trung bình / 5 khó — cố tình có ảnh chữ nhỏ, nhiều đối tượng để lộ giới hạn), chấm tay đúng/sai/một phần, ghi **ví dụ đúng và sai cụ thể** vào bảng.
-4. **Deploy (HF Spaces đã hết free 2026):** Render free chỉ 512MB RAM — không đủ chứa VLM 2–3GB. Chọn: (a) **Oracle VPS** chạy model ngay trên VPS theo [07-DEPLOYMENT](../../07-DEPLOYMENT/README.md), hoặc (b) **Render free** làm UI mỏng gọi API VLM (Ollama máy nhà / API thật).
+4. **Deploy (HF Spaces đã hết free 2026):** Render free chỉ 512MB RAM — không đủ chứa VLM 2–3GB. Chọn: (a) **Oracle VPS** chạy model ngay trên VPS theo [07-DEPLOYMENT](../07-DEPLOYMENT/README.md), hoặc (b) **Render free** làm UI mỏng gọi API VLM (Ollama máy nhà / API thật).
 
 ## Tiêu chí hoàn thành (DoD — giữ nguyên từ nguồn)
 
