@@ -151,3 +151,4 @@ So với ground truth trên PDF 20 trang: mã số thuế 14/14, tổng tiền 2
 - [04 — Thực hành & Prompt](04-vlm-practice-and-prompting.md) — prompt mẫu cho VQA / trích JSON
 - [05 — Multimodal RAG & OCR](05-multimodal-rag-ocr.md) — pipeline OCR + VLM cho lựa chọn B
 - [07 — Tài nguyên & Lỗi thường gặp](07-resources-and-common-pitfalls.md) — tránh lỗi RAM/latency khi làm project
+- [08 — 100 Câu hỏi Thực chiến & Phỏng vấn VLM](08-interview-qa.md) — tổng hợp câu hỏi phỏng vấn & bài học `vision-assistant`

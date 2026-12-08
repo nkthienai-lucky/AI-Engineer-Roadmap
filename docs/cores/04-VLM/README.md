@@ -69,5 +69,20 @@
 
 ---
 
+## 📚 Tài liệu chi tiết từng phần
+
+| STT | File tài liệu | Nội dung chính |
+|:---:|---|---|
+| 01 | [01-vision-foundation-cnn-vit.md](01-vision-foundation-cnn-vit.md) | CNN, ViT, patch embedding, `[CLS]` token & đánh đổi hiệu năng |
+| 02 | [02-clip-and-visual-tokens.md](02-clip-and-visual-tokens.md) | CLIP contrastive learning, zero-shot & visual tokens |
+| 03 | [03-vlm-architecture.md](03-vlm-architecture.md) | Kiến trúc VLM (Vision Encoder + Projector + LLM), model nhẹ & giới hạn |
+| 04 | [04-vlm-practice-and-prompting.md](04-vlm-practice-and-prompting.md) | Thực hành VLM: captioning, VQA, OCR, grounding & prompt phòng thủ |
+| 05 | [05-multimodal-rag-ocr.md](05-multimodal-rag-ocr.md) | Multimodal RAG, trích xuất tài liệu OCR + VLM & VLM LoRA |
+| 06 | [06-project-vision-assistant.md](06-project-vision-assistant.md) | Spec & kết quả triển khai thực tế dự án `vision-assistant` |
+| 07 | [07-resources-and-common-pitfalls.md](07-resources-and-common-pitfalls.md) | Tài nguyên chuẩn, 3 lỗi thường gặp & 34 bài học `vision-assistant` |
+| 08 | [08-interview-qa.md](08-interview-qa.md) | **100 Câu hỏi Thực chiến & Phỏng vấn VLM (kèm Rubric 4 bậc & bài học `vision-assistant`)** |
+
+---
+
 ## 🔗 Chuyển tiếp
 Xong GĐ4 → bạn có đủ "vũ khí" (LLM + RAG + VLM). GĐ5 ([05-AGENTS-PRODUCTION](../05-AGENTS-PRODUCTION/README.md)) ghép tất cả thành **sản phẩm**.

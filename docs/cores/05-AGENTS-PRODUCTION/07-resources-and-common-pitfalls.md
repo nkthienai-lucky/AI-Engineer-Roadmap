@@ -77,3 +77,5 @@ Câu hỏi tự soát trước khi chuyển sang checklist hoàn thành ở [REA
 - [04 — Guardrails & An toàn](04-guardrails-and-safety.md) — chi phí per-request & rate limit (liên quan lỗi 1, 3)
 - [05 — Observability & Eval](05-observability-eval-production.md) — eval online + trace (liên quan lỗi 2, 4)
 - [06 — Production hóa & Capstone](06-productionization-and-capstone.md) — deploy thật + CI/CD (liên quan lỗi 4)
+- [08 — 100 Câu hỏi Thực chiến & Phỏng vấn Agents & Production](08-interview-qa.md) — 100 câu hỏi phỏng vấn 4 bậc & sự cố `knowledge-assistant`
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn Edge LLM Gateway & LLMOps](../09-EDGE-LLM-GATEWAY/01-interview-qa.md) — bộ câu hỏi chuyên sâu cho `edge-llm-gateway`

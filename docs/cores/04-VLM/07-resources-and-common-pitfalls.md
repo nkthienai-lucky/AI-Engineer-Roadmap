@@ -114,3 +114,4 @@ Những lỗi dưới đây chỉ lộ ra khi chạy thật trên GPU và deploy
 - [03 — Kiến trúc VLM](03-vlm-architecture.md) — lý thuyết đằng sau lỗi số 3
 - [04 — Thực hành & Prompt](04-vlm-practice-and-prompting.md) — prompt phòng thủ, kỳ vọng hợp lý
 - [06 — Project "Trợ lý ảnh"](06-project-vision-assistant.md) — tránh 3 lỗi trên khi làm project GĐ4
+- [08 — 100 Câu hỏi Thực chiến & Phỏng vấn VLM](08-interview-qa.md) — 100 câu hỏi phỏng vấn 4 bậc & sự cố `vision-assistant`

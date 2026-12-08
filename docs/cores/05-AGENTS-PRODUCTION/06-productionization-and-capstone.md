@@ -75,7 +75,7 @@ Chính là **sản phẩm cuối** mô tả trong [08-FINAL-PROJECT/01-goals-and
 ### Hệ thống Production mở rộng đã kiểm chứng (`edge-llm-gateway`, M1–M11 hoàn tất `2026-12-07`)
 
 - **Repository & URLs:** [nkthienai-lucky/edge-llm-gateway](https://github.com/nkthienai-lucky/edge-llm-gateway) · Production `https://edge-llm-gateway.khackho01125.workers.dev` (`3e86ca9d-7404-46e0-8f96-87616ccab6a7`) · Staging `https://edge-llm-gateway-staging.khackho01125.workers.dev` (`2184c8fc-c6b4-4b50-9c31-8bec58fe7403`) · Grafana Dashboard `https://silverwalnut2083.grafana.net/d/edge-llm-gateway-llmops` (`15` panels + `6` alert rules `GW-01..GW-06`).
-- **Kiến trúc & Kết quả đo kiểm thực tế ($0/tháng):**
+- **Kiến trúc & Kết quả đo kiểm thực tế (`$0/tháng`):**
   - **Edge Hot Path (Cloudflare Workers + 1-RTT D1 Batch + Vectorize + Workers AI + React UI SPA):** Smart Adaptive Router (`auto:fastest`/`smart`/`quota`/`distilled`/`decision`, hedged primary-pair `2000 ms`, failover `401/402/403/408/429/5xx`), L0+Singleflight+L1 Exact+L2 Vectorize Semantic Cache, OpenAI `/v1/responses` + Anthropic `/v1/messages` + `/v1/decisions` + `/v1/live/token` + Stateless MCP `POST /mcp` + `/admin/health/deep`. Kiểm thử live `--strict` trên Staging (`S2/S5/S8/S9/S10/S11`, `0` Modal GPU): `0` lỗi 5xx/transport cả 6 kịch bản, `269.39 RPS @ 200 VUs` (`640/640` `200`), Edge CPU `p50=5 ms / p95=15 ms` (`836` `wrangler tail` events, `0` exceptions); offline `183/183` Worker, `111/111` Rust, `8/8` UI, `16/16` Ops.
   - **Distillation & Dual Student Serving (M6/M9):** `372` SFT + `372` DPO (`0` leak `held_out.jsonl`), `Qwen/Qwen3.5-4B` BF16 LoRA merge + protected-GDN `FP8_DYNAMIC` trên Modal `L4` (`p50_ttft=792.1 ms`, `p95_ttft=1542.83 ms`, `schema=0.9545`, `field_f1=0.8657`, `tool=1.0`), `Mistral-7B-v0.2` BYO-LoRA (`6dbbf441-c2ac-476d-99e7-7ba0309bfaf7`), `mv-qwen35-4b-bf16-dpo-fp8-v1` **`active`**.
   - **CI/CD Eval Gate & Live LLMOps (M5–M11):** GitHub Actions push CI/CD (`47735252080` `success`, `full_eval` `47735572690` `64/64` `1.0` schema), **Langfuse Cloud v4 OTLP** (`/api/public/otel/v1/traces` + `/api/public/scores`) và **Grafana Cloud** (Tempo, Loki scrubbed, Mimir cumulative OTLP trực tiếp không cần Alloy: `gw_requests_total`, `gw_cache_hits_total`, `gw_hedged_wins_total`).
@@ -84,4 +84,6 @@ Chính là **sản phẩm cuối** mô tả trong [08-FINAL-PROJECT/01-goals-and
 
 - [05 — Observability & Eval](05-observability-eval-production.md) — CI/CD dùng eval làm cổng chặn deploy
 - [07 — Tài nguyên & Lỗi thường gặp](07-resources-and-common-pitfalls.md) — lỗi "chạy máy mình là xong" và cách tránh
+- [08 — 100 Câu hỏi Thực chiến & Phỏng vấn Agents & Production](08-interview-qa.md) — câu hỏi phỏng vấn capstone `knowledge-assistant`
+- [09 — 100 Câu hỏi Thực chiến & Phỏng vấn Edge LLM Gateway & LLMOps](../09-EDGE-LLM-GATEWAY/01-interview-qa.md) — bộ câu hỏi cho `edge-llm-gateway` M1–M11
 - [Kiến trúc deploy tổng thể](../07-DEPLOYMENT/01-overall-architecture.md) — bản đồ hạ tầng 0đ cho capstone

@@ -76,5 +76,20 @@ Chính là **sản phẩm cuối** trong [08-FINAL-PROJECT](../08-FINAL-PROJECT/
 
 ---
 
+## 📚 Tài liệu chi tiết từng phần
+
+| STT | File tài liệu | Nội dung chính |
+|:---:|---|---|
+| 01 | [01-tool-calling-function-calling.md](01-tool-calling-function-calling.md) | Tool calling, JSON schema, error handling & thiết kế ít tool |
+| 02 | [02-agent-loop-react-planner.md](02-agent-loop-react-planner.md) | Agent loop ReAct, Planner & LangGraph có trạng thái |
+| 03 | [03-memory-and-mcp.md](03-memory-and-mcp.md) | Memory ngắn/dài hạn, session isolation & Model Context Protocol (MCP) |
+| 04 | [04-guardrails-and-safety.md](04-guardrails-and-safety.md) | Prompt injection, output guardrails, rate limit & chi phí |
+| 05 | [05-observability-eval-production.md](05-observability-eval-production.md) | Langfuse tracing, eval online, chi phí token, P95 & A/B testing |
+| 06 | [06-productionization-and-capstone.md](06-productionization-and-capstone.md) | Production hóa, Docker/Cloudflare, CI/CD, Capstone & `edge-llm-gateway` |
+| 07 | [07-resources-and-common-pitfalls.md](07-resources-and-common-pitfalls.md) | Tài nguyên chuẩn & 4 lỗi thường gặp khiến agent chết khi lên production |
+| 08 | [08-interview-qa.md](08-interview-qa.md) | **100 Câu hỏi Thực chiến & Phỏng vấn Agents & Production (kèm Rubric 4 bậc & bài học `knowledge-assistant`)** |
+
+---
+
 ## 🔗 Chuyển tiếp
-Xong GĐ5 → hoàn thành lộ trình. Xem lại checklist "hoàn thành" ở [README.md](../../../README.md).
+Xong GĐ5 → chuyển sang GĐ6 ([09-EDGE-LLM-GATEWAY](../09-EDGE-LLM-GATEWAY/README.md)) để đi sâu AI Gateway, Distillation & LLMOps, hoặc xem lại checklist hoàn thành ở [README.md](../../../README.md).

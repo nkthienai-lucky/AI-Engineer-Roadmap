@@ -22,7 +22,8 @@
 | 2. Bản chất LLM | 4–7 | Transformer, attention, tokenizer, fine-tuning | Mini-GPT train từ đầu | [02-LLM-INTERNALS](docs/cores/02-LLM-INTERNALS/README.md) |
 | 3. RAG | 8–11 | Chunking, embedding, vector DB, rerank, **eval** | Docs-QA có trích dẫn | [03-RAG](docs/cores/03-RAG/README.md) |
 | 4. VLM | 12–14 | CLIP, ViT, multimodal, VLM nhẹ | Hỏi đáp ảnh (SmolVLM) | [04-VLM](docs/cores/04-VLM/README.md) |
-| 5. Agents & Production | 15–18 | Tool calling, agent, guardrails, observability | **Capstone: sản phẩm cuối** | [05-AGENTS-PRODUCTION](docs/cores/05-AGENTS-PRODUCTION/README.md) |
+| 5. Agents & Production | 15–18 | Tool calling, agent, guardrails, observability | **Capstone: `knowledge-assistant`** | [05-AGENTS-PRODUCTION](docs/cores/05-AGENTS-PRODUCTION/README.md) |
+| 6. Edge AI Gateway & LLMOps | Mở rộng | Multi-LLM routing, 1-RTT auth/RL, distillation, quantization, OTLP | **`edge-llm-gateway` (M1–M11)** | [09-EDGE-LLM-GATEWAY](docs/cores/09-EDGE-LLM-GATEWAY/README.md) |
 
 Song song suốt lộ trình: **deploy từng project lên web** (xem [07-DEPLOYMENT](docs/cores/07-DEPLOYMENT/README.md)).
 
@@ -32,11 +33,12 @@ Song song suốt lộ trình: **deploy từng project lên web** (xem [07-DEPLOY
 
 | File | Nội dung |
 |---|---|
-| [01-FOUNDATIONS](docs/cores/01-FOUNDATIONS/README.md) | Giai đoạn 1 — Nền tảng GenAI & prompting |
-| [02-LLM-INTERNALS](docs/cores/02-LLM-INTERNALS/README.md) | Giai đoạn 2 — Transformer, attention, training |
-| [03-RAG](docs/cores/03-RAG/README.md) | Giai đoạn 3 — RAG end-to-end + evaluation |
-| [04-VLM](docs/cores/04-VLM/README.md) | Giai đoạn 4 — Vision-Language Models |
-| [05-AGENTS-PRODUCTION](docs/cores/05-AGENTS-PRODUCTION/README.md) | Giai đoạn 5 — Agents, guardrails, production |
+| [01-FOUNDATIONS](docs/cores/01-FOUNDATIONS/README.md) | Giai đoạn 1 — Nền tảng GenAI & prompting (kèm 100 Q&A) |
+| [02-LLM-INTERNALS](docs/cores/02-LLM-INTERNALS/README.md) | Giai đoạn 2 — Transformer, attention, training (kèm 100 Q&A) |
+| [03-RAG](docs/cores/03-RAG/README.md) | Giai đoạn 3 — RAG end-to-end + evaluation (kèm 100 Q&A) |
+| [04-VLM](docs/cores/04-VLM/README.md) | Giai đoạn 4 — Vision-Language Models (kèm 100 Q&A) |
+| [05-AGENTS-PRODUCTION](docs/cores/05-AGENTS-PRODUCTION/README.md) | Giai đoạn 5 — Agents, guardrails, production (kèm 100 Q&A) |
+| [09-EDGE-LLM-GATEWAY](docs/cores/09-EDGE-LLM-GATEWAY/README.md) | Giai đoạn 6 — Edge LLM Gateway, Distillation & LLMOps (kèm 100 Q&A) |
 | [06-ECOSYSTEM](docs/cores/06-ECOSYSTEM/README.md) | Bảng tra nhanh: Vector DB, embedding, frameworks, free tiers |
 | [07-DEPLOYMENT](docs/cores/07-DEPLOYMENT/README.md) | Kiến trúc & checklist deploy 0đ (Oracle Always Free) |
 | [08-FINAL-PROJECT](docs/cores/08-FINAL-PROJECT/README.md) | **Spec sản phẩm cuối** — kiến trúc, milestones, tiêu chí nghiệm thu |

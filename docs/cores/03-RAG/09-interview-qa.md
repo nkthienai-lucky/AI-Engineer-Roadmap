@@ -14,10 +14,10 @@
 | **Staff / Principal AI Engineer** *(Distinguished)* | Thiết kế kiến trúc RAG quy mô lớn (multi-tenant, observability), độ tin cậy cao và kiểm soát chặt chẽ tính thống kê. | Nắm vững Eval Protocol chống contamination (freeze split, Bootstrap CI lower bound, Gold-span vs Page-hit, NaN survivorship bias), Fail-closed Index Identity, Multi-tenancy HNSW isolation, FinOps/Batching, Agentic/Graph/Multimodal RAG trade-offs và xử lý sự cố reasoning token budget. | Nhìn điểm trung bình trên 18 câu test rồi khẳng định mô hình A thắng chắc chắn B mà không kiểm tra CI hay NaN rate; giấu lịch sử rerun. |
 
 ### ⏱️ Gợi ý chọn bộ câu hỏi cho vòng phỏng vấn 45 phút
-* **Vòng Junior:** Q1, Q3, Q8, Q15, Q27, Q32, Q43, Q45, Q59, Q73, Q74.
+* **Vòng Junior:** Q1, Q3, Q8, Q15, Q27, Q32, Q43, Q45, Q59, Q71, Q73.
 * **Vòng Mid:** Q7, Q11 *(stretch)*, Q17, Q22, Q29, Q33, Q44, Q47, Q49, Q61 *(stretch)*, Q76, Q79.
-* **Vòng Senior:** Q9, Q14, Q18, Q19, Q26, Q31, Q34, Q41 *(stretch)*, Q48, Q63, Q64–65, Q67, Q70, Q72, Q85, Q92, Q99.
-* **Vòng Staff / Principal:** Q12, Q24, Q26, Q38, Q51, Q61 (NLI), Q77, Q80, Q81, Q82, Q84, Q87–91, Q95, Q98, Q100.
+* **Vòng Senior:** Q9, Q14, Q18, Q19, Q26 *(stretch)*, Q31, Q34, Q41 *(stretch)*, Q48, Q63, Q64 *(stretch)*, Q65, Q67, Q70, Q72, Q85, Q92, Q99.
+* **Vòng Staff / Principal:** Q12 *(warm-up)*, Q24, Q26, Q38 *(warm-up)*, Q51, Q61 *(warm-up — NLI)*, Q64, Q77, Q80, Q81, Q82, Q84 *(warm-up)*, Q87–89 *(warm-up)*, Q90–91, Q95, Q98 *(warm-up)*, Q100.
 
 ---
 
@@ -73,7 +73,7 @@ Các model embedding hiện đại phân biệt bất đối xứng giữa câu 
 * **Dot Product:** Đo cả hướng lẫn độ dài vector (nhanh hơn Cosine một chút vì bỏ bước chia độ dài lúc query).
 * **L2 (Euclidean):** Đo khoảng cách thẳng giữa hai điểm (càng gần `0` càng giống).
 * **Quy luật & Lợi ích L2-normalize:** Hầu hết model hiện đại (E5, BGE, Qwen3-Embedding) xuất hoặc khuyến nghị **chuẩn hóa độ dài về 1 (unit vector)** — khi đó **Cosine, Dot Product và L2 cho thứ tự xếp hạng Top-K giống hệt nhau 100%**.
-* **Mẹo kỹ thuật khi normalize (`docs-qa/embedding.py`):** Chia các phần tử cho `max(abs(x))` trước khi bình phương cộng dồn để chống tràn số `float`, đồng thời bắt sớm `zero vector` (tránh chèn rác vào DB).
+* **Mẹo kỹ thuật khi normalize (`docs-qa/src/docsqa/embedding.py`):** Chia các phần tử cho `max(abs(x))` trước khi bình phương cộng dồn để chống tràn số `float`, đồng thời bắt sớm `zero vector` (tránh chèn rác vào DB).
 
 ### Câu 9: `[Senior]` Vấn đề chuẩn hóa tiếng Việt (Unicode NFC vs NFD, gõ có dấu vs không dấu) ảnh hưởng thế nào tới Vector Search và BM25? Phân tích trade-off thực chiến từ `docs-qa`.
 * **Vấn đề thực tế:** File PDF tiếng Việt (nhất là PDF cũ hoặc copy từ macOS) hay lẫn bảng mã tổ hợp (**NFD**) và dựng sẵn (**NFC**), còn người dùng chat hay gõ không dấu (`"bao hanh bao lau"`). Tokenizer coi `"á"` ở NFC và NFD là hai chuỗi byte khác nhau $\to$ lệch cả vector lẫn từ khóa.
@@ -162,9 +162,10 @@ Hãy tưởng tượng HNSW như mạng lưới đường cao tốc nhiều tầ
 Đồ thị HNSW khi tìm đường sẽ **nhảy ngẫu nhiên (random memory access)** qua hàng trăm node rải rác trong không gian vector. Nếu đồ thị nằm gọn trong RAM, mỗi bước nhảy mất vài nanosecond; nếu tràn ra ổ đĩa SSD (page swapping / disk thrashing), mỗi lần nhảy ngẫu nhiên phải đợi I/O ổ cứng khiến latency tăng gấp hàng trăm lần. **Nguyên tắc thiết kế:** Luôn tính toán sao cho toàn bộ HNSW index (dùng `halfvec` hoặc SQ8 nếu cần) nằm gọn trong RAM (`shared_buffers` / OS page cache của Postgres hoặc RAM node Qdrant).
 
 ### Câu 24: `[Staff]` Khi dùng cả `pgvector` (Vector) và `BM25` (trên RAM/app), làm sao tránh lỗi lệch dữ liệu (Stale Index) khi nhiều worker cùng upload/xóa tài liệu?
-* *(Bài học thực chiến từ `docs-qa`: `bm25_snapshot` và `REPEATABLE READ`)*
+* *(Bài học thực chiến từ `docs-qa`: `bm25_snapshot`, `REPEATABLE READ` và `corpus_fingerprint`)*
 * **Vấn đề:** Nếu một request vừa đọc xong danh sách `chunks` từ Postgres để dựng lại BM25, đúng lúc đó một request upload khác vừa `COMMIT` thêm/sửa tài liệu, thì bảng `documents` (signature) và bảng `chunks` đọc ở 2 câu `SELECT` riêng biệt dưới chế độ `READ COMMITTED` mặc định có thể bị **lệch nhau**!
 * **Giải pháp:** Đọc cả `chunks` lẫn `document_signature` trong **cùng một transaction cô lập `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`**, kèm kiểm tra sự thay đổi nội dung chứ không chỉ đếm `chunk_count` (vì re-upload tài liệu có thể giữ nguyên số chunk nhưng chữ bên trong đã sửa).
+* **Tối ưu đọc nhanh khi corpus không đổi (`920796e`, 2026-11-30):** Đọc lại toàn bộ bảng `chunks` ở mỗi truy vấn rất tốn I/O. `docs-qa` bổ sung bảng `corpus_version` (hàng `id = 1`) được tăng nguyên tử (`UPDATE corpus_version SET version = version + 1`) ngay trong cùng transaction của `upsert_document` / `delete_document`. Trước khi dựng lại index, `BM25Index.refresh_from_store` gọi `store.corpus_fingerprint()` — một câu truy vấn nhẹ trả về `(version, document_count, total_chunk_count)` — và **bỏ qua hoàn toàn việc đọc full `chunks` dưới `REPEATABLE READ`** nếu fingerprint không đổi.
 
 ### Câu 25: `[Mid]` Chiến lược Delete và Re-index (Cập nhật tài liệu) chuẩn trong Vector DB để tránh "Chunk mồ côi" (Orphan Chunks)?
 Nếu tài liệu V1 có 20 chunks, sửa thành tài liệu V2 ngắn hơn còn 15 chunks. Nếu chỉ dùng `UPSERT` cho 15 chunks mới (`0..14`), thì **5 chunks cũ (`15..19`) vẫn còn sống trong DB** và tiếp tục trả về kết quả sai cho người dùng!
@@ -199,7 +200,7 @@ Vì bước Retrieval và Generation đều chỉ làm việc trên những đo�
 
 ### Câu 29: `[Mid]` So sánh `PyMuPDF` (fitz), `Docling`, `Unstructured` và `VLM-based Parsing` — Khi nào chọn cái nào?
 * **PyMuPDF (`fitz`) / `pdfplumber`:** Siêu nhanh (vài ms/trang), nhẹ Docker image; tốt cho PDF văn bản thuần 1 cột sạch sẽ. Yếu với bảng phức tạp, 2 cột, công thức toán.
-* **`Docling` (IBM):** Nhận diện layout sâu (heading, list, table cell coordinates, page provenance qua `iterate_items()`). Tuy nhiên nặng tài nguyên (kéo theo PyTorch/ML weights khiến Docker image lên ~3+ GB) và chạy chậm trên CPU nếu file dài.
+* **`Docling` (IBM):** Nhận diện layout sâu (heading, list, table cell coordinates, page provenance qua `iterate_items()`). Tuy nhiên nặng tài nguyên (kéo theo PyTorch/Torchvision/OpenCV khiến Docker image lên ~3+ GB — chưa tính model weights tải lúc chạy) và chạy chậm trên CPU nếu file dài.
 * **`Unstructured`:** Hỗ trợ đa định dạng mạnh (`.docx`, `.pptx`, `.xlsx`, `.html`, `.pdf`, email `.eml`).
 * **VLM Parsing (như GPT-4o / Qwen-VL / Gemini Vision chuyển từng trang ảnh sang Markdown):** Đọc bảng phức tạp, sơ đồ khối, chữ viết tay, công thức toán chính xác nhất; đổi lại tốn chi phí API/GPU và latency cao hơn.
 
@@ -213,8 +214,8 @@ Khi kiểm thử 2 file PDF thật trong `docs-qa` (`do_ocr=False`):
 * *(Bài học thực chiến từ `docs-qa/src/docsqa/parse.py` & `api.py`)*
 * **Rủi ro:** Parse PDF bằng model layout ML tiêu tốn rất nhiều RAM và CPU/GPU; file PDF độc hại (ZIP bomb, hàng nghìn trang) có thể gây treo worker hoặc OOM Kill làm sập toàn bộ web server.
 * **Kiến trúc an toàn:**
-  1. Chặn sớm ở cổng upload: giới hạn dung lượng (ví dụ `30 MB`), kiểm tra magic bytes `%PDF-`, chặn PDF mã hóa (`/Encrypt`), giới hạn `max_pages = 300`, giới hạn `MAX_CHUNKS = 5000`. *(Lưu ý: chỉ quét `/Encrypt` ở `data[:100_000]` như bản đầu của `docs-qa` có thể bỏ sót PDF > 100 KB có `/Encrypt` ở cuối trailer — production nên đọc qua thư viện PDF reader hoặc kiểm tra cả trailer).*
-  2. Chạy parser trong **subprocess riêng (`mp.get_context("spawn")`)** với **Timeout cứng** (`300s` mặc định, hoặc `900s` cho sách 265 trang lúc cold start tải model) để `terminate()` tiến trình con khi treo mà API chính vẫn sống.
+  1. Chặn sớm ở cổng upload: giới hạn dung lượng (ví dụ `30 MB`, `DEFAULT_MAX_BYTES = 30_000_000`), kiểm tra magic bytes `%PDF-`, chặn PDF mã hóa (`/Encrypt`), giới hạn `max_pages = 300`, giới hạn `MAX_CHUNKS_PER_DOCUMENT = 5000`. *(Bản vá 2026-11-30, `920796e`: bổ sung ASGI middleware `UploadSizeLimitMiddleware` chặn `POST /documents` quá cỡ bằng HTTP **`413`** **trước khi Starlette spool multipart body** xuống đĩa/RAM — kiểm tra ngay header `Content-Length` và đếm byte luồng streaming nếu client dùng chunked transfer. Đồng thời, `parse_pdf` quét `/Encrypt` ở cả đầu `data[:100_000]` lẫn cuối trailer `data[-100_000:]`, dù production quy mô lớn vẫn nên đọc bằng thư viện PDF reader chuyên dụng).*
+  2. Chạy parser trong **subprocess riêng (`mp.get_context("spawn")`)** với **Timeout cứng** (`300s` mặc định, hoặc `900s` cho sách 265 trang lúc cold start tải model). *(Bản vá `920796e`, 2026-11-30: `_worker_errors()` bắt thêm `IndexError`, `KeyError` từ PDF lỗi cấu trúc và `httpx.HTTPError`/`httpx.InvalidURL` khi tải model thất bại thay vì để worker chết âm thầm; và `_stop_worker()` luôn gọi **`join(grace_s)`** sau `terminate()` — kèm fallback **`kill()` + `join()`** nếu vẫn còn sống — để thu dọn tiến trình con, tránh **zombie process**).*
   3. Lock điều phối upload: Lưu ý `threading.Lock()` in-process (trả HTTP `409`) chỉ có tác dụng khi chạy **1 worker duy nhất**; nếu scale nhiều worker phải chuyển sang Queue bất đồng bộ (Celery/ARQ/Redis).
 
 ### Câu 32: `[Junior]` Tham số `chunk_size` (256 / 512 / 1024) và `overlap` (10–20%) ảnh hưởng thế nào đến Retrieval?
@@ -224,8 +225,8 @@ Khi kiểm thử 2 file PDF thật trong `docs-qa` (`do_ocr=False`):
 * **Quy tắc vàng:** Thử nghiệm ở **512 / 64** làm baseline, sweep thêm 256 và 1024 rồi dùng Ragas đo thật thay vì đoán.
 
 ### Câu 33: `[Mid]` Bốn chiến lược Chunking chính và kịch bản áp dụng cho từng loại tài liệu?
-1. **Fixed-size + Overlap:** Cắt đều theo token/ký tự. Hợp với văn bản đồng nhất không có đề mục rõ ràng *(trong `docs-qa`, sách English PDF cho 0 heading-tagged chunks nên dùng cửa sổ 512/64 tạo ra `203` chunks, so với `472` ở 256 và `95` ở 1024)*.
-2. **Structure / Heading-aware Chunking:** Cắt theo cây `H1/H2/H3` của Markdown/HTML, sau đó chỉ cắt nhỏ tiếp những mục vượt quá `chunk_size`. Tốt nhất cho tài liệu kỹ thuật, SOP, chính sách.
+1. **Fixed-size + Overlap:** Cắt đều theo token/ký tự. Hợp với văn bản đồng nhất không có đề mục rõ ràng *(trong bản baseline đầu của `docs-qa`, sách English PDF cho 0 heading-tagged chunks nên dùng cửa sổ 512/64 tạo ra `203` chunks, so với `472` ở 256 và `95` ở 1024)*.
+2. **Structure / Heading-aware Chunking:** Cắt theo cây `H1/H2/H3` của Markdown/HTML (hoặc nhãn `section_header` của Docling), sau đó chỉ cắt nhỏ tiếp những mục vượt quá `chunk_size`. Tốt nhất cho tài liệu kỹ thuật, SOP, chính sách. *(Bài học thực chiến `docs-qa`, commit `8ca1b85`, 2026-11-30: khi parser bắt đầu nhận diện `section_header`, sách 265 trang xuất hiện tới `1.447` nhãn tiêu đề ngắn như "Exercises" hay "Language help" — nếu cắt tách cứng tại mọi heading, sách bị vỡ vụn thành **`1.464` chunks siêu nhỏ** với median chỉ **`267` ký tự**! Hàm `_packed_sections` trong `chunking.py` đã khắc phục bằng cách **gộp các section nhỏ liên tiếp** vào cùng một chunk cho tới ngưỡng `512` tokens, đưa tổng số về **`210` chunks** gọn gàng mà vẫn giữ `section` metadata của section đầu tiên).*
 3. **Semantic Chunking:** Nhúng từng câu liên tiếp và cắt tại điểm độ tương đồng giữa 2 câu kế nhau tụt mạnh. Mạch lạc nhưng tốn chi phí embed lúc ingest và kích thước chunk không đều.
 4. **Parent-Child (Small-to-Big) Chunking:** Cắt thành các chunk nhỏ (~200 tokens) để embed và tìm kiếm chính xác, nhưng lưu kèm ID của đoạn cha lớn (~1000 tokens). Lúc tìm thấy chunk con thì lấy **cả đoạn cha** nhét vào prompt cho LLM đọc đủ ngữ cảnh!
 
@@ -237,7 +238,7 @@ Khi kiểm thử 2 file PDF thật trong `docs-qa` (`do_ocr=False`):
 
 ### Câu 35: `[Mid]` Làm thế nào xử lý Bảng biểu (Tables) và đoạn văn vắt ngang nhiều trang (`page_start` $\to$ `page_end`) mà không mất ngữ cảnh?
 * **Với Bảng biểu:** Nếu cắt ngang giữa bảng, các hàng dưới mất sạch tiêu đề cột. Giải pháp chuẩn: (1) Giữ trọn bảng nhỏ thành 1 chunk độc lập hoặc chuyển từng hàng thành câu văn bản hoàn chỉnh kèm tên cột; (2) Nếu bảng quá dài phải chia đôi, **bắt buộc lặp lại dòng Header** vào đầu mỗi chunk con; (3) Với bảng phức tạp, embed bản tóm tắt bảng để tìm và lưu bảng Markdown gốc trong payload cho LLM đọc.
-* **Với Page Provenance vắt ngang trang (`docs-qa/parse.py` & `chunking.py`):** Một đoạn văn hoặc ô bảng có thể trải dài từ trang 12 sang trang 13. Lúc tạo chunk từ danh sách blocks, cần ghi cả **`page_start = min(pages)`** và **`page_end = max(pages)`** để UI hiển thị chính xác `trang 12–13` thay vì đánh mất thông tin trang sau.
+* **Với Page Provenance vắt ngang trang (`docs-qa/src/docsqa/parse.py` & `chunking.py`):** Một đoạn văn hoặc ô bảng có thể trải dài từ trang 12 sang trang 13. Lúc tạo chunk từ danh sách blocks, cần ghi cả **`page_start = min(pages)`** và **`page_end = max(pages)`** để UI hiển thị chính xác `trang 12–13` thay vì đánh mất thông tin trang sau.
 
 ### Câu 36: `[Junior]` Metadata tối thiểu một Chunk bắt buộc phải mang theo là gì và phục vụ mục đích nào?
 1. **`doc_id`:** Mã định danh duy nhất để cập nhật/xóa nguyên tài liệu và filter theo tài liệu.
@@ -249,10 +250,10 @@ Khi kiểm thử 2 file PDF thật trong `docs-qa` (`do_ocr=False`):
 
 ### Câu 37: `[Senior]` Khi cắt Fixed-size bằng "đếm khoảng trắng (`split()`)" vs "đếm bằng Tokenizer của Model", có cạm bẫy gì?
 512 từ tiếng Anh (`split()`) có thể tương đương 650–800 tokens của BPE model; với tiếng Việt hoặc code thì số BPE tokens có thể đội lên gấp **1.5x–2.5x** số khoảng trắng! Nếu bạn cắt 512 từ rồi nhét vào model embedding giới hạn 512 BPE tokens, phần đuôi vẫn bị cắt cụt âm thầm.
-* **Giải pháp chuẩn (`docs-qa/chunking.py`):** Tách ranh giới từ theo khoảng trắng cho mượt câu, nhưng dùng **hàm đếm token thực tế (`count_tokens`)** để kiểm tra và co lùi cửa sổ lại nếu vượt `chunk_size`.
+* **Giải pháp chuẩn (`docs-qa/src/docsqa/chunking.py`):** Tách ranh giới từ theo khoảng trắng cho mượt câu, nhưng nhận callback **`count_tokens`** để kiểm tra và co lùi cửa sổ lại nếu vượt `chunk_size`. *(Lưu ý thực tế trong `docs-qa/src/docsqa/ingest.py`: hiện đang truyền `_count_whitespace_tokens` = `len(text.split())` phù hợp baseline tiếng Anh đã kiểm thử; khi chạy production đa ngôn ngữ/tiếng Việt, chỉ cần truyền tokenizer thật của model embedding vào `count_tokens` để chặn triệt để silent truncation).*
 
 ### Câu 38: `[Senior]` Tại sao dùng **Content-Hash (`doc_id`)** cho file upload giải quyết đồng thời Bảo mật Path Traversal và Deduplication — và có cạm bẫy Multi-Tenant nào?
-* **Lợi ích kép (`docs-qa/corpus.py` & `api.py`):**
+* **Lợi ích kép (`docs-qa/src/docsqa/corpus.py` & `api.py`):**
   1. **Chống Path Traversal & Đè file trùng tên:** Không dùng tên file người dùng gửi lên (như `../../.env`) để lưu đĩa; thay vào đó băm nội dung file (`docs-qa` dùng 16 ký tự hex đầu của SHA-256: `{doc_id}.pdf`) làm khóa chính và tên file lưu trên đĩa, còn tên gốc chỉ giữ làm metadata hiển thị.
   2. **Deduplication ~1 ms:** Nếu user upload lại đúng file đã tồn tại, hệ thống kiểm tra `doc_id` đã có đủ chunks $\to$ bỏ qua bước parse Docling và embedding đắt đỏ, trả kết quả ngay lập tức (~1 ms trên VPS `docs-qa`).
 * **Cảnh báo Staff-level cho Multi-tenant:** Nếu dùng 1 bảng global hash không gắn `tenant_id`, kẻ xấu thuộc Công ty B có thể thử upload 1 bản hợp đồng nhạy cảm đoán trước — nếu API phản hồi siêu nhanh (~1 ms dedup), hắn **biết chắc Công ty A đã từng upload file đó (Side-channel leak)**! Trong SaaS multi-tenant, nên dùng **full 256-bit hash kết hợp `tenant_id` (`HMAC/scoped doc_id`)**.
@@ -261,13 +262,16 @@ Khi kiểm thử 2 file PDF thật trong `docs-qa` (`do_ocr=False`):
 **Không nên (hoặc phải lọc gắn nhãn loại bỏ).** Trang Mục lục chứa dày đặc từ khóa đắt giá (ví dụ `"Chính sách bảo mật........12"`) nhưng lại **không chứa bất kỳ dữ liệu trả lời nào**. Nếu đưa vào DB, trang Mục lục thường đứng rất cao trong Top-K vì khớp từ khóa mạnh $\to$ chiếm mất chỗ của trang nội dung thật trong prompt và khiến LLM báo "không đủ thông tin".
 
 ### Câu 40: `[Mid]` Xây dựng Ingestion Pipeline "Idempotent" nghĩa là gì và làm sao cài đặt chuẩn?
-**Idempotent** nghĩa là dù job ingest chạy lại 1 lần hay 10 lần (do lỗi mạng giữa chừng, worker restart, retry queue), kết quả cuối cùng trong Vector DB luôn nhất quán và **không bao giờ nhân đôi chunk**.
-* **Cách đạt được:** Gắn `doc_id` cố định theo nội dung, `chunk_id = f"{doc_id}:{ordinal}"`, và gói cặp lệnh `DELETE FROM chunks WHERE doc_id = ...` + `INSERT` toàn bộ chunks mới vào **một DB Transaction duy nhất**.
+**Idempotent** nghĩa là dù job ingest chạy lại 1 lần hay 10 lần (do lỗi mạng giữa chừng, worker restart, retry queue), kết quả cuối cùng trong Vector DB luôn nhất quán và **không bao giờ nhân đôi chunk hay tốn tiền parse/embed lại vô ích**.
+* **Idempotency ở tầng Pipeline / Job:**
+  1. **Kiểm tra sớm trước khi chạy nặng (`docs-qa/src/docsqa/ingest.py`):** `ingest_pdf` băm nội dung thành `doc_id` trước khi parse và kiểm tra `store.list_documents()` — nếu `doc_id` đã tồn tại, trả về ngay `IngestResult(..., skipped=True)` mà không gọi Docling hay Embedding API.
+  2. **Idempotency Key & Checkpoint/DLQ cho hàng đợi:** Gắn `idempotency_key = (doc_id, index_version)` cho từng job ingest và lưu trạng thái theo từng file; nếu worker crash giữa chừng khi đang xử lý lô lớn, retry chỉ chạy tiếp các file chưa `committed` (đẩy file hỏng cấu trúc sang Dead-Letter Queue thay vì kẹt vòng lặp).
+  3. **Ghi DB nguyên tử:** Kết hợp với transaction `DELETE + INSERT` theo `chunk_id = f"{doc_id}:{ordinal}"` (xem **Câu 25**) để đảm bảo khi cần ép re-index một tài liệu cũng không bao giờ để lại chunk trùng hoặc chunk mồ côi.
 
 ### Câu 41: `[Staff]` *(Mới)* Khi Ingest hàng trăm nghìn tài liệu qua Embedding/LLM API, làm sao xử lý **Rate Limit (`429`), Token Batching và FinOps Cost Control**?
-1. **Token-aware Dynamic Batching:** Không gộp cứng "100 chunks/batch" (vì 100 chunks dài có thể vượt giới hạn `max_tokens_per_request` của API như 8192/300k tokens). Phải gom batch theo **tổng token thực tế** và song song hóa có kiểm soát (`asyncio.Semaphore`).
+1. **Token-aware Dynamic Batching:** Không gộp cứng "100 chunks/batch" (vì 100 chunks dài có thể vượt giới hạn `max_tokens_per_request` của API như 8192/300k tokens), nhưng cũng không gửi nguyên cả tài liệu lớn vào 1 request duy nhất dễ vượt ngưỡng payload/timeout *(bài học `docs-qa/src/docsqa/embedding.py`, 2026-11-29: `EMBED_BATCH_SIZE = 64` chia nhỏ cloud/Ollama embedding thành từng batch **`64` chunks/request**)*. Ở quy mô lớn hơn, gom batch theo **tổng token thực tế** và song song hóa có kiểm soát (`asyncio.Semaphore`).
 2. **Rate Limiting & Retry thông minh:** Dùng **Token-bucket Rate Limiter** ở client khớp hạn mức RPM/TPM của nhà cung cấp; khi dính `HTTP 429` hoặc `5xx`, áp dụng **Exponential Backoff + Jitter** (tôn trọng header `Retry-After`).
-3. **Resilience & Cost Control (FinOps):** Đẩy từng tài liệu qua hàng đợi + **Dead-Letter Queue (DLQ)** cho file lỗi để không làm nghẽn cả batch; lưu checkpoint theo từng file (tránh mất điện ở trang 90.000 phải trả tiền embed lại từ đầu); và áp dụng **Tiered Routing** (file sạch chạy PyMuPDF tốn $0, chỉ trang lỗi layout mới đẩy qua Docling/VLM).
+3. **Resilience & Cost Control (FinOps):** Đẩy từng tài liệu qua hàng đợi + **Dead-Letter Queue (DLQ)** cho file lỗi để không làm nghẽn cả batch; lưu checkpoint theo từng file (tránh mất điện ở trang 90.000 phải trả tiền embed lại từ đầu); và áp dụng **Tiered Routing** (file sạch chạy PyMuPDF tốn `$0`, chỉ trang lỗi layout mới đẩy qua Docling/VLM).
 
 ### Câu 42: `[Senior]` *(Mới)* Làm sao thiết kế **Selective OCR & Hybrid Document Routing** cho kho hỗn hợp cả PDF text gốc lẫn PDF scan?
 Chạy OCR hoặc VLM trên toàn bộ trang của một bộ sách 300 trang vừa cực chậm vừa tốn chi phí vô ích nếu 280 trang là native text sạch.
@@ -334,7 +338,7 @@ Nếu một chunk vừa đứng #1 ở Vector Search vừa đứng #2 ở BM25 (
 * Nếu không hợp nhất bằng `chunk_id` duy nhất trước khi đưa vào prompt, cùng 1 chunk bị nhét lặp 2 lần vào prompt làm rối trích dẫn `[1]`, `[2]`.
 
 ### Câu 53: `[Senior]` Tối ưu phần cứng và hợp đồng API khi chạy Cross-Encoder Reranker (`bge-reranker-v2-m3`) local vs Cloud API?
-* **Chạy Local (`docs-qa/rerank.py`):** `bge-reranker-v2-m3` nặng ~560M params. Nếu chạy trên GPU 8GB VRAM đang gánh thêm LLM (như `qwen3.5:9b`), để `batch_size=32` cho 50 cặp dài 512 tokens sẽ rất dễ **tràn VRAM (CUDA OOM)**! Giải pháp an toàn là mặc định **`cpu` (`batch_size=32`)**, chỉ bật **`cuda` khi kiểm tra đủ VRAM và hạ `batch_size=2`**.
+* **Chạy Local (`docs-qa/src/docsqa/rerank.py`):** `bge-reranker-v2-m3` nặng ~560M params. Đo thực tế trên GPU RTX 5060 8 GiB (`a988ef2`, 2026-11-30): bật `RERANKER_DEVICE=cuda` chạy cùng lúc với Ollama `qwen3.5:9b` (`NUM_CTX=8192`) đã chiếm tới **`7.8 / 8.1 GiB` VRAM** ngay lúc trả lời — gần như không còn headroom (chưa kể Docling cũng dùng GPU khi parse) và rất dễ **CUDA OOM** nếu để `batch_size=32` cho 50 cặp dài 512 tokens. Vì vậy giải pháp an toàn là **giữ `cpu` làm mặc định (`batch_size=32`)**, chỉ bật **`cuda` (với `batch_size=2`)** khi không gánh thêm model nào khác trên cùng GPU.
 * **Gọi Rerank API (Cohere `/v1/rerank` hoặc Cloudflare Workers AI `@cf/baai/bge-reranker-base`):** Phải kiểm tra **Full-list Contract** — ép API trả điểm cho đủ toàn bộ `len(candidates)` (không tự ý cắt `top_n` thiếu hoặc trả trùng index làm lệch map), và không gửi tài liệu nhạy cảm ra API ngoài khi chưa được duyệt bảo mật.
 
 ### Câu 54: `[Senior]` Có nên đặt ngưỡng điểm cắt (Score Threshold) sau Retrieval/Reranking để chặn chunk rác không?
@@ -377,15 +381,16 @@ Nghiên cứu chứng minh LLM chú ý rất tốt vào thông tin nằm ở **�
 * **Cách khắc phục:** Giữ `generation_k` gọn nhẹ (**1 đến 5** chunks tinh túy nhất sau Rerank). Nếu phải đưa nhiều chunks hơn (8–10), dùng **`LongContextReorder`** đặt chunk điểm cao nhất (#1, #2) ở **đầu và cuối** danh sách context, đẩy đoạn điểm thấp hơn vào giữa.
 
 ### Câu 61: `[Senior]` Tại sao phải kiểm tra Citation bằng code Python — và giới hạn của Regex `[N]` so với NLI Verification là gì?
-* *(Bài học thực chiến từ `docs-qa/generation.py` & `pipeline.py`)*
-* LLM có thể tự bịa ra chỉ số không tồn tại (chỉ có 3 chunks nhưng viết `[5]`), hoặc trả lời mượt mà nhưng **không trích dẫn bất kỳ `[N]` nào** (dấu hiệu model đang tự bịa từ trí nhớ).
-* **Cơ chế phân tầng trong `docs-qa`:** Hàm `parse_answer` (`generation.py`) trích xuất danh sách `cited` và `invalid_cited`; sau đó **`Pipeline.ask` (`pipeline.py`) thực thi kiểm tra**: nếu `not cited or invalid_cited`, hệ thống từ chối câu trả lời đó và ép trả về Abstention.
+* *(Bài học thực chiến từ `docs-qa/src/docsqa/generation.py` & `pipeline.py`)*
+* LLM có thể tự bịa ra chỉ số không tồn tại (chỉ có 3 chunks nhưng viết `[5]`), hoặc trả lời mượt mà nhưng **không trích dẫn bất kỳ `[N]` nào** (dấu hiệu model đang tự bịa từ trí nhớ). Ngược lại, model cũng hay viết câu từ chối nhưng **vẫn đính kèm dấu `[N]` lạc** (ví dụ `"Tài liệu không có đủ thông tin để trả lời. [1]"`).
+* **Cơ chế phân tầng trong `docs-qa`:** Hàm `parse_answer` (`generation.py`) trích xuất `cited`, `invalid_cited` và gọi **`_is_abstention`** (`37a68eb`, 2026-11-29) — bóc bỏ các thẻ `\[\d+\]` và dấu chấm cuối trước khi so khớp chính xác với `ABSTAIN` để **nhận diện đúng câu từ chối dù có dính `[N]` lạc**; sau đó `Pipeline.ask` (`pipeline.py`) kiểm tra `not cited or invalid_cited` để ép về Abstention nếu thiếu hoặc sai nguồn.
 * **Giới hạn Staff-level cần biết:** Regex chỉ xác nhận **ID `[1]` có tồn tại trong danh sách context**, chứ **không chứng minh được câu văn thực sự khớp nội dung đoạn `[1]`** (LLM vẫn có thể bịa số liệu rồi dán bừa `[1]` vào cuối!). Với hệ thống rủi ro cao (y tế, tài chính), cần thêm **Quote-substring matching** hoặc mô hình **NLI (Natural Language Inference) Faithfulness Verifier** kiểm tra câu trả lời có được đoạn `[1]` chứng minh hay không.
 
 ### Câu 62: `[Senior]` Tại sao hiện tượng "từ chối oan (False Refusal)" xảy ra khi đưa nhiều chunk nhiễu, và cạm bẫy khi viết logic Retry dựa trên điểm Reranker là gì?
-* *(Bài học thực chiến từ `docs-qa/pipeline.py`)*
+* *(Bài học thực chiến từ `docs-qa/src/docsqa/pipeline.py` & `settings.py`)*
 * Đôi khi chunk #1 trả lời chính xác 100%, nhưng 4 chunks đi kèm lại mơ hồ khiến LLM bối rối chọn an toàn nói *"Không đủ thông tin"*.
-* **Kỹ thuật Retry thông minh trong `docs-qa`:** Khi model abstain lúc đọc nhiều chunks, nếu `hit[0]` vượt trội áp đảo `hit[1]` ($\ge 10\times$), hệ thống tự gọi lại với **duy nhất `hit[0]`** để cứu câu trả lời.
+* **Kỹ thuật Retry thông minh trong `docs-qa`:** Khi model abstain lúc đọc nhiều chunks, nếu `hit[0]` vượt trội áp đảo `hit[1]` ($\ge 10\times$), hệ thống tự gọi lại với **duy nhất `hit[0]`** để cứu câu trả lời. *(Bản vá `f579d21`, 2026-11-30: nhánh retry bắt buộc kiểm tra thêm **`not retry_parsed.abstained`** bên cạnh `retry_parsed.cited and not retry_parsed.invalid_cited`, tránh trường hợp model tiếp tục từ chối kèm `[1]` lạc bị lọt thành câu trả lời hợp lệ).*
+* **Cạm bẫy cấu hình gây lệch truy vấn / False Refusal (`f579d21`, 2026-11-30):** Với các embedding model không dùng prompt wrapper, khi người dùng cấu hình `RUNTIME_EMBEDDING_QUERY_INSTRUCTION=""` (rỗng), `env_ignore_empty=True` của Pydantic từng âm thầm thay bằng instruction mặc định! `docs-qa/src/docsqa/settings.py` sửa qua `_EmptyAllowedSource` để **tôn trọng `query_instruction` rỗng** (tắt tiền tố `Instruct: ...\nQuery: ...` trong `embed_query`), giữ đúng phân phối vector và danh tính index.
 * **Cạm bẫy Edge-case với Logit âm (cần tránh):** Cross-encoder thô (như `bge-reranker`) có thể trả về **điểm logit âm**! Nếu viết kiểm tra tỷ số thô `hits[0].score >= 10 * hits[1].score` khi `hit[0] = 0.05` (rất yếu!) và `hit[1] = -1.0`, điều kiện `0.05 >= -10.0` vẫn đúng sai lầm! **Cách chuẩn:** Luôn đưa điểm cross-encoder qua hàm **Sigmoid** về đoạn `(0, 1)` (hoặc kiểm tra chênh lệch logit + `hits[0].score > min_threshold`) trước khi so tỷ số.
 
 ### Câu 63: `[Senior]` Giải thích tấn công "Indirect Prompt Injection" qua file PDF/Web và 3 lớp phòng thủ?
@@ -396,18 +401,19 @@ Nghiên cứu chứng minh LLM chú ý rất tốt vào thông tin nằm ở **�
   3. **Output Guardrail:** Kiểm tra trích dẫn hợp lệ, chặn trả về URL lạ ngoài whitelist hoặc chặn thực thi tool không được phép.
 
 ### Câu 64: `[Staff]` Cạm bẫy "Reasoning Model Token Exhaustion" gây lỗi HTTP 502 và xung đột ngân sách với `num_ctx` (Bài học thực chiến từ `docs-qa`)?
-* *(Sự cố thực tế trong đợt triển khai VPS ngày 2026-11-25 & ràng buộc trong `api.py`)*
+* *(Sự cố thực tế trong đợt triển khai VPS ngày 2026-11-25 & bản sửa ngày 2026-11-30 trong `api.py`, `settings.py`, `pipeline.py`)*
 * **Hiện tượng:** Khi chạy RAG trên model thiên về reasoning (như `Qwen3.5`, `DeepSeek-R1`), nếu giữ `GENERATOR_NUM_PREDICT = 256` để tiết kiệm thời gian, model có thể tiêu hết cả 256 tokens vào phần **suy nghĩ ngầm (`thinking`)**, dẫn đến `content` trả về rỗng hoàn toàn $\to$ Generator ném lỗi và API trả **HTTP 502**! Khắc phục bằng cách nâng `GENERATOR_NUM_PREDICT = 4096` (hoặc tắt `"think": False` trên Ollama nếu bài toán chỉ trích xuất đơn giản).
-* **Cạm bẫy xung đột cấu hình (`resolve_prompt_token_budget` trong `api.py`):** Công thức kiểm tra startup của `docs-qa` là:
-  `budget = num_ctx - generator_num_predict - generation_k * 600 >= 256` (Fail-Closed `ValueError`).
-  Nếu bạn nâng `GENERATOR_NUM_PREDICT = 4096` mà lại **quên tăng `num_ctx = 4096`** khi `generation_k = 5`, giá trị `budget` bị âm (`-3000`) làm **app crash ngay lúc khởi động**! Phải đồng thời nâng `num_ctx` (ví dụ `8192`) hoặc giảm `generation_k` tương ứng.
+* **Cạm bẫy xung đột cấu hình (`resolve_prompt_token_budget` trong `api.py`, `1f47236` & `920796e`, 2026-11-30):** Trước đây `docs-qa` trừ sẵn `generation_k * 600` trong startup budget rồi lại đếm context ở runtime — tức **đếm trùng context 2 lần**, khiến `NUM_CTX = 4096` chỉ còn ngân sách `840` tokens và bắn `PromptBudgetError` khi nạp 5 chunks 512 từ. Công thức chuẩn sau bản sửa:
+  * Mặc định **`NUM_CTX` nâng từ `4096 -> 8192`**;
+  * **`budget = NUM_CTX - GENERATOR_NUM_PREDICT`** (chỉ trừ phần dự trữ đầu ra; Fail-Closed `ValueError` nếu `< MIN_PROMPT_TOKEN_BUDGET = 512`).
+  * Runtime đếm toàn bộ prompt (system + contexts + question) **một lần duy nhất** trong `estimate_prompt_tokens`. Nếu nâng `GENERATOR_NUM_PREDICT = 4096` mà vẫn giữ `NUM_CTX = 4096`, `budget = 0 < 512` sẽ làm app **crash ngay lúc khởi động**; với `NUM_CTX = 8192` và `GENERATOR_NUM_PREDICT = 256` (nhờ đã tắt `"think": False`), ngân sách prompt là `7936` tokens.
 
 ### Câu 65: `[Senior]` Tham số `num_ctx` của LLM lúc suy luận ảnh hưởng VRAM thế nào và mẹo ước lượng Token Budget?
-Đừng đặt mặc định `num_ctx` bằng giới hạn tối đa của model (`32768` hay `131072`) khi chạy local GPU, vì bộ nhớ **KV Cache** phình tỷ lệ thuận theo `num_ctx`. Với pipeline RAG chỉ đưa vào tối đa `1–5` chunks (mỗi chunk 512 tokens), giữ `num_ctx = 4096` (hoặc `8192` nếu dùng reasoning model `num_predict=4096`) giúp tiết kiệm hàng GB VRAM.
-* **Lưu ý ước lượng token budget:** Đừng chỉ đếm `len(text.split())` (whitespace) mà không nhân hệ số dự phòng, vì văn bản tiếng Việt và code thường sinh ra lượng BPE token **gấp 1.5x–2.5x số từ khoảng trắng**!
+Đừng đặt mặc định `num_ctx` bằng giới hạn tối đa của model (`32768` hay `131072`) khi chạy local GPU, vì bộ nhớ **KV Cache** phình tỷ lệ thuận theo `num_ctx`. Tuy nhiên, với pipeline RAG đưa vào tới `5` chunks 512 từ (khoảng 2.500+ từ cộng system prompt), giữ `NUM_CTX = 4096` (budget `3840`) vẫn quá chật dưới bộ đếm bảo thủ nên `docs-qa` nâng mặc định lên **`NUM_CTX = 8192`** (`1f47236`, 2026-11-30; cho budget `7936` tokens khi `GENERATOR_NUM_PREDICT = 256`), vừa đủ 5 chunks vừa tiết kiệm hàng GB VRAM so với 32k/128k.
+* **Lưu ý ước lượng token budget (`estimate_prompt_tokens` trong `docs-qa/src/docsqa/pipeline.py`, `920796e`):** Đừng chỉ đếm `len(text.split())` (whitespace), vì tiếng Việt và code sinh ra lượng BPE token **gấp 1.5x–2.5x số từ khoảng trắng**. Khi không có tokenizer local của model sinh văn bản, `docs-qa` ước lượng bảo thủ bằng công thức **`ceil(len(text) / 3) + 8` tokens cho mỗi chat message** (`CHARS_PER_TOKEN = 3`, `MESSAGE_OVERHEAD_TOKENS = 8`) và **đếm toàn bộ prompt đúng 1 lần** thay vì trừ dự trữ context hai lần.
 
 ### Câu 66: `[Mid]` Khi tổng số token của Prompt + Context vượt quá `prompt_token_budget`, có 2 chiến lược xử lý nào?
-1. **Fail-Closed (`docs-qa/pipeline.py`):** Ném `PromptBudgetError` và trả HTTP `400` ngay trước khi gọi LLM — an toàn, dễ phát hiện lỗi cấu hình/người dùng gửi câu hỏi spam 20.000 chữ.
+1. **Fail-Closed (`docs-qa/src/docsqa/pipeline.py`):** Ném `PromptBudgetError` và trả HTTP `400` ngay trước khi gọi LLM — an toàn, dễ phát hiện lỗi cấu hình/người dùng gửi câu hỏi spam 20.000 chữ.
 2. **Graceful Trimming (Tự động cắt bớt ở Production chatbot):** Giữ nguyên System prompt, Câu hỏi và các chunk điểm cao nhất (`#1`, `#2`), tự động drop bớt các chunk đuôi (`#4`, `#5`) cho tới khi nằm gọn trong ngân sách.
 
 ### Câu 67: `[Senior]` *(Mới)* Xử lý **Multi-Turn Conversational RAG & History Pollution**: Những cạm bẫy nào phá hỏng chat nhiều lượt?
@@ -427,8 +433,8 @@ RAG tệ nhất là bịa cho đủ câu, RAG tệ nhì là vứt bỏ cả 80% 
 
 ### Câu 71: `[Junior]` Làm sao thiết kế UI trích dẫn để người dùng "click ra được đoạn gốc" mượt mà mà không làm rối câu trả lời?
 1. Trong text trả lời của LLM, chỉ dùng thẻ đánh số gọn `[1]`, `[2]`.
-2. Backend trả cấu trúc JSON rõ ràng (`AnswerResponse`): `answer`, `abstained`, và mảng `citations[]` chứa `{context_index, source, page_start, page_end, section, chunk_id, excerpt}` (đoạn trích ~200 ký tự cắt gọn tại ranh giới từ).
-3. UI biến `[1]` thành badge bấm được, mở popup hoặc cuộn thẳng tới đúng trang PDF kèm đoạn gốc để người dùng tự đối chiếu trong 1 giây.
+2. Backend trả cấu trúc JSON rõ ràng (`AnswerResponse`): `answer`, `abstained`, `retrieval` (`configuration`, `candidates`, `scores`), và mảng `citations[]` chứa `{context_index, source, page_start, page_end, section, chunk_id, excerpt, text}` — trong đó `excerpt` là đoạn trích ngắn ~200 ký tự cắt gọn tại ranh giới từ, còn `text` mang toàn bộ đoạn gốc (cắt trần ở `CITATION_TEXT_MAX = 16_000` ký tự).
+3. UI biến `[1]` thành badge bấm được, đối chiếu `source` (`doc_id`) sang tên file hiển thị và mở bộ chọn nguồn/đoạn trích chứa nội dung `text` gốc để người dùng kiểm chứng trong 1 giây.
 
 ### Câu 72: `[Senior]` Streaming câu trả lời kèm Citation `[N]` trên Web gặp thách thức gì và giải quyết ra sao?
 Khi stream từng chữ ra màn hình, giả sử model chuẩn bị xuất ra `[99]` (mã nguồn bịa không tồn tại), nếu bạn đẩy ngay chữ `[` và `99` ra trình duyệt thì người dùng đã nhìn thấy link lỗi trước khi backend kịp kiểm tra ở cuối luồng!
@@ -468,7 +474,7 @@ Khi stream từng chữ ra màn hình, giả sử model chuẩn bị xuất ra `
 * **TruLens:** Tập trung vào **RAG Triad** + Tracing/Observability cho app đang chạy.
 
 ### Câu 77: `[Staff]` Cạm bẫy "Page-level Hit vs Gold-Span Containment" khi đo chất lượng Retrieval?
-* *(Bài học thực chiến từ `docs-qa/eval/metrics.py` & `eval/protocol-v2/README.md`)*
+* *(Bài học thực chiến từ `docs-qa/src/docsqa/eval/metrics.py` & `eval/protocol-v2/README.md`)*
 * **Cạm bẫy:** Một trang PDF dài 800 chữ có thể cắt thành 2 chunks (chunk A nói mục 1, chunk B nói mục 2). Nếu chấm Retrieval theo kiểu *"Chunk lấy về có nằm trên đúng trang 12 không?"*, chunk A dù không chứa đáp án vẫn bị chấm là **ĐÚNG** $\to$ làm đẹp giả tạo điểm Recall@k và MRR!
 * **Cách đo chuẩn:** Lưu kèm `gold_spans` (chuỗi văn bản cốt lõi chứa đáp án thật). Một chunk chỉ tính là `relevant` khi thực sự **chứa `gold_span`**, chỉ fallback về kiểm tra số trang khi câu hỏi không có span cụ thể.
 
@@ -506,7 +512,7 @@ Một System Prompt quá hung hăng dọa *"Hơi nghi ngờ là từ chối ngay
 ### Câu 84: `[Senior]` Tại sao code của LLM-as-a-Judge (Eval) tuyệt đối KHÔNG ĐƯỢC import vào Web App Production?
 * *(Bài học kiến trúc từ `docs-qa/tests/test_import_hygiene.py`)*
 * Eval thường cấu hình API key của các mô hình cloud mạnh bên ngoài (`API_JUDGE_*`). Nếu code API/UI runtime vô tình import module eval và có nhánh rẽ nhầm, **tài liệu PDF mật người dùng thật upload lên web có thể bị gửi nhầm sang server bên thứ ba (Data Egress Leak)**!
-* **Giải pháp:** Tách gói `eval/` (kèm `EvalSettings` riêng) độc lập hoàn toàn với app phục vụ, và viết **Import Hygiene Test** tự động trong CI kiểm tra cây import của runtime không bao giờ chạm tới module judge.
+* **Giải pháp:** Tách gói `src/docsqa/eval/` (`docsqa.eval`) độc lập hoàn toàn với `api.py` / `ui.py` (trong `docs-qa`, `runtime.py` không bao giờ đọc `api_judge_*` từ `Settings`; ở hệ thống lớn hơn có thể tách hẳn `EvalSettings` riêng), và viết **Import Hygiene Test** (`tests/test_import_hygiene.py`) kiểm tra cây AST import của web app không bao giờ chạm tới `docsqa.eval`.
 
 ### Câu 85: `[Senior]` *(Mới)* Thiết kế **RAG Observability & Distributed Tracing**: Cần log những gì để khi user bấm 👎, kỹ sư tìm ra lỗi trong 30 giây?
 Không chỉ log `"query"` và `"answer"`, một hệ thống RAG Production (dùng OpenTelemetry / Langfuse / Arize Phoenix) phải gắn **`trace_id`** xuyên suốt các span:
@@ -580,29 +586,31 @@ Phân bổ ngân sách thời gian từng chặng:
 * **`V2a` (Dense + Rerank — MẶC ĐỊNH):** Faithfulness `0.938`, Context Recall **`0.889`**, Context Precision **`0.889`**, Answer Relevancy `0.760`, FRR giảm còn **`5.6%`**, Retrieval MRR `0.944` (**Duy nhất vượt ngưỡng CI lower bound cho CẢ Faithfulness > 0.8 và Context Recall > 0.7**).
 * **`V2b` (Hybrid + Rerank):** Recall `0.889`, Relevancy `0.770`, FRR `5.6%`, nhưng Faithfulness (`0.921`) trượt nhẹ dưới ngưỡng CI lower bound.
 * **`V2b_norerank`:** Recall tụt xuống `0.611`, FRR vọt lên `38.9%` (Trượt toàn bộ).
-* **6 Caveats khoa học bắt buộc nêu (Chuẩn Staff Bar Raiser — không phóng đại số liệu):**
+* **7 Caveats khoa học bắt buộc nêu (Chuẩn Staff Bar Raiser — không phóng đại số liệu):**
   1. Eval chạy ở **`generation_k = 1`** (trước khi default runtime đổi lên `5`).
   2. Đây là **post-interruption rerun** (không phải pristine first-pass benchmark).
   3. Chỉ số Retrieval (`MRR=0.944`) trong report cũ tính theo **page-level hit** trước khi chuyển sang gold-span containment nghiêm ngặt.
   4. Với cỡ mẫu **`n = 18` câu In-Scope** (và chỉ **`n = 2` Out-of-Scope** trên held-out), mọi phép so sánh cặp giữa `v2a`, `v2b`, `v1` đều cho kết quả **`no_detectable_difference`**.
   5. Tập held-out chỉ có duy nhất **`1` câu `rare_keyword`** nên chưa chứng minh hết thế mạnh của Hybrid BM25 trên tập giàu mã số.
   6. `answer_relevancy` bị `NaN` tới **6–7/18 câu** trên held-out; chỉ có **1 API judge** (`judge_correlation = null`).
+  7. **Số liệu ghi nhận được đo TRƯỚC loạt thay đổi pipeline & chunking ngày 2026-11-29–30** (như prompt thêm quy tắc trích dẫn, trích dẫn ngoài khoảng $\to$ từ chối, retry top-1, nhận diện câu từ chối kèm `[N]` lạc, prompt guard với `NUM_CTX = 8192`, và gộp section nhỏ khi chunking — xem [07 — Project Docs-QA](07-project-docs-qa.md)) và **chưa được eval lại**; do đó đây là mốc đo gần nhất đã lưu, không phải số đo của code hiện tại.
 
 ### Câu 96: `[Senior]` Khi đóng gói Docker cho ứng dụng RAG dùng `Docling` chạy CPU trên VPS, những bẫy hạ tầng thực tế nào đã xảy ra trong `docs-qa`?
 * *(Bài học thực chiến từ `docs-qa/docs/deployment-vps.md` & `Dockerfile`)*
-1. **Image nặng ~`3.24 GB`:** Do kéo theo PyTorch, Torchvision và model weights của Docling; không thể xem là app nhẹ.
+1. **Image nặng ~`3.24 GB` (chưa tính model weights):** Dung lượng này đến từ hệ sinh thái dependencies trong venv — PyTorch CPU (`714 MiB`), Torchvision, OpenCV (`~152 MiB`), PyArrow (`163 MiB`), Gradio (`185 MiB`) cùng các gói Docling/eval; **Docling model weights KHÔNG được bake sẵn lúc build** (`HF_HUB_OFFLINE=1` trong `Dockerfile` chỉ smoke-test import và toán tử NMS), mà được tải ở runtime vào bind mount `/data/docsqa/model-cache` (`/home/docsqa/.cache`).
 2. **Xung đột Wheel PyTorch vs Torchvision (CPU vs CUDA):** Cài nhầm bản `torchvision` không khớp với `torch+cpu` sẽ làm **crash khi parse PDF thật**! Phải ghim cứng cặp wheel khớp nhau (`torch==2.15.0+cpu`, `torchvision==0.29.2+cpu`) và **chạy smoke test import + toán tử `torchvision.ops.nms` ngay trong `Dockerfile`**.
 3. **Layering mỏng:** Giữ nguyên base image `3.24 GB`, chỉ build lớp layer mỏng phía trên khi sửa prompt/API để triển khai nhanh chóng.
 
-### Câu 97: `[Senior]` Phân biệt endpoint `/health` và `/ready` trong hệ thống RAG API trên Production (`docs-qa/api.py`)?
-* **`/health` (Liveness Probe):** Chỉ kiểm tra tiến trình Web server còn sống và trả HTTP `200`. **Không** query DB để tránh DB chậm nhất thời làm restart toàn bộ container dây chuyền.
-* **`/ready` (Readiness Probe):** Trong `docs-qa`, việc đối chiếu `index_meta` (Embedder Identity) được thực hiện ở lúc startup hoặc khi áp dụng `/config` để cập nhật cờ `runtime_index_validated`; endpoint `/ready` kiểm tra các cờ cấu hình/index hợp lệ kết hợp chạy một truy vấn ngắn `SELECT 1` với kết nối tách riêng có timeout chặt (`connect_timeout = 3s`, `statement_timeout = 2000ms`). Chưa sẵn sàng thì trả lỗi để load balancer không đẩy request vào.
+### Câu 97: `[Senior]` Phân biệt endpoint `/health` và `/ready` trong hệ thống RAG API trên Production (`docs-qa/src/docsqa/api.py`)?
+* **`/health` (Liveness Probe):** Chỉ kiểm tra tiến trình Web server còn sống và trả HTTP `200`. **Không** query DB để tránh DB chậm nhất thời làm restart toàn bộ container dây chuyền. Trong `docs-qa`, `/health` được khai báo là `async def` (`37a68eb`, 2026-11-29) và không qua `runtime_gate` nên **không bao giờ bị xếp hàng chờ worker thread hay bị khóa `/config` chặn**.
+* **`/ready` (Readiness Probe):** Trong `docs-qa`, việc đối chiếu `index_meta` (Embedder Identity) được thực hiện ở lúc startup hoặc khi áp dụng `/config` để cập nhật cờ `runtime_index_validated`; endpoint `/ready` sử dụng `runtime_gate.reader(blocking=False)` (`773ba74`, 2026-11-29) nên **không bị nghẽn sau khóa `/config`** (nếu `/config` đang chạy, `/ready` trả ngay HTTP `503` với `"config": "reconfiguring"`). Khi không reconfigure, `/ready` kiểm tra các cờ cấu hình/index hợp lệ kết hợp chạy một truy vấn ngắn `SELECT 1` với kết nối tách riêng có timeout chặt (`connect_timeout = 3s`, `statement_timeout = 2000ms`).
+* **Ràng buộc Fail-Closed cho Cloud Profile (`0daa135`, 2026-11-30):** Trong `validate_runtime_profile` (`runtime.py`), khi chạy `RUNTIME_PROFILE=cloud`, `DATABASE_URL` bắt buộc phải khai báo tường minh tên DB thay vì âm thầm rơi về mặc định `localhost` (`postgresql://roadmap:roadmap@localhost:5432/docsqa`) — nếu bỏ trống hoặc giữ mặc định sẽ ném `RuntimeConfigurationError` ngay từ lúc khởi động/cấu hình.
 
 ### Câu 98: `[Senior]` Khi kết nối LLM/Embedding/Rerank qua Cloud API hoặc Ollama, thiết kế bảo mật mạng & HTTP Transport chuẩn gồm những gì?
 * *(Bài học từ `docs-qa/docs/deployment-vps.md` & `provider_http.py`)*
 1. **Loopback-Only & Network Boundary:** DB PostgreSQL chỉ mở trong mạng nội bộ Compose; API service chỉ bind `127.0.0.1:8001` trên host, chỉ cho phép UI server gọi nội bộ qua `http://api:8000`; chỉ publish UI có xác thực đăng nhập qua HTTPS proxy.
 2. **Tách quyền Admin & Bảo vệ Secret:** Tách password đăng nhập UI (`DOCSQA_UI_ADMIN_TOKEN`) khỏi token quản trị `/config` của API (`DOCSQA_ADMIN_TOKEN`); trường nhập key trên UI tự xóa sau khi Apply; lỗi `502`/`422` tuyệt đối **không trả body lỗi của upstream hay chi tiết validation có khả năng lộ key** ra client.
-3. **Bounded HTTP Transport:** Tắt HTTP Redirect (`NoRedirect` chống SSRF), đặt timeout hữu hạn, giới hạn kích thước JSON response tối đa `8 MiB`, và **cấm fallback âm thầm** sang model khác khi provider chính lỗi.
+3. **Bounded HTTP Transport:** Các Cloud API adapter đi qua `provider_http.py` tắt HTTP Redirect (`NoRedirect` chống SSRF), đặt timeout hữu hạn, giới hạn kích thước JSON response ở `MAX_RESPONSE_BYTES = 8 MiB`, và **cấm fallback âm thầm** sang model khác khi provider chính lỗi *(trong khi các Ollama adapter nội bộ gọi thẳng `urllib.request.urlopen` với timeout hữu hạn và tin cậy loopback `OLLAMA_HOST`)*.
 
 ### Câu 99: `[Senior]` *(Ticket Production #1)* — *"Khách hàng hỏi đúng nguyên văn mã hợp đồng `HD-2026-99A` có trong file PDF nhưng Chatbot trả lời 'Không tìm thấy thông tin'"*. Quy trình debug từng bước?
 1. **Kiểm tra Ingestion & Quality Gate:** Truy vấn DB kiểm tra xem chuỗi `HD-2026-99A` có thực sự nằm trong text của bảng `chunks` không (hay nằm trong phần ảnh scan/header bị rớt lúc parse?).

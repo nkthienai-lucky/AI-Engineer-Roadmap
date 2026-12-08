@@ -70,7 +70,7 @@ Luồng người dùng: **upload PDF → hỏi → trả lời kèm nguồn (tra
 
 ## Checklist nghiệm thu
 
-- [x] **V1:** nạp được PDF → chat trả lời đúng, có citation trang/đoạn; mã **không** import LangChain/LlamaIndex — ✅ sách 265 trang → 1.464 chunk; CV → trả lời đúng, trích dẫn trang
+- [x] **V1:** nạp được PDF → chat trả lời đúng, có citation trang/đoạn; mã **không** import LangChain/LlamaIndex — ✅ sách 265 trang → 210 chunk (sau bản vá `_packed_sections` gộp section nhỏ từ mức 1.464 chunk); CV → trả lời đúng, trích dẫn trang
 - [x] **V1:** chunk metadata (`doc_id`, `page`) lưu đầy đủ, filter theo tài liệu hoạt động — ✅ `doc_ids` filter được kiểm tra ở API/UI và có test
 - [x] **V2:** reranker chạy trên top-50 → top-5; kết quả khác (tốt hơn) V1 trên eval set — ✅ số liệu khác và tốt hơn ở recall/relevancy/false-refusal; **chưa có ý nghĩa thống kê** (mọi so sánh cặp `no_detectable_difference`)
 - [ ] **V2:** hybrid BM25 + vector + RRF hoạt động; câu hỏi có mã sản phẩm/từ hiếm tìm được — ⏳ hybrid (`v2b`) chạy được, nhưng held-out chỉ có 1 câu `rare_keyword` nên chưa đủ bằng chứng cho phần "từ hiếm"
